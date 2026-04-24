@@ -1,0 +1,19 @@
+# ═══════════════════════════════════════════════════════
+# ALGÉRIE SENTINEL — Configuration Render.com
+# ═══════════════════════════════════════════════════════
+services:
+  - type: web
+    name: algerie-sentinel
+    env: node
+    region: frankfurt  # Europe — le plus proche de l'Algérie
+    plan: free         # Gratuit (passe à starter $7/mois pour no sleep)
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3001
+      - key: JWT_SECRET
+        generateValue: true   # Render génère automatiquement un secret sécurisé

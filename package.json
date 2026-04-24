@@ -1,0 +1,35 @@
+{
+  "name": "algerie-sentinel-backend",
+  "version": "4.0.0",
+  "description": "Algérie Sentinel — Système National de Surveillance Multidomaine v4",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "nodemon server/server.js",
+    "test": "echo 'Tests à implémenter'",
+    "pm2": "pm2 start server/server.js --name sentinel",
+    "build": "echo \"No build step required\""
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.2",
+    "ws": "^8.16.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "keywords": [
+    "algeria",
+    "surveillance",
+    "websocket",
+    "security"
+  ],
+  "author": "KHEDIM BENYAKHLEF dit BENY-JOE",
+  "license": "PROPRIETARY"
+}

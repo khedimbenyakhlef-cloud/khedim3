@@ -1,0 +1,27 @@
+{
+  "name": "Algérie Sentinel",
+  "short_name": "SENTINEL",
+  "description": "Système National de Surveillance & Détection Multidomaine",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#020803",
+  "theme_color": "#006233",
+  "orientation": "any",
+  "icons": [
+    {"src": "icons/icon-72.png", "sizes": "72x72", "type": "image/png"},
+    {"src": "icons/icon-96.png", "sizes": "96x96", "type": "image/png"},
+    {"src": "icons/icon-128.png", "sizes": "128x128", "type": "image/png"},
+    {"src": "icons/icon-144.png", "sizes": "144x144", "type": "image/png"},
+    {"src": "icons/icon-152.png", "sizes": "152x152", "type": "image/png"},
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-384.png", "sizes": "384x384", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ],
+  "shortcuts": [
+    {"name": "Centre C2", "short_name": "C2", "description": "Dashboard de commandement", "url": "/dashboard.html"},
+    {"name": "Chat Chiffré", "short_name": "CHAT", "description": "Communications sécurisées", "url": "/chat.html"},
+    {"name": "Rapports", "short_name": "RPT", "description": "Rapports opérationnels", "url": "/reports.html"}
+  ],
+  "categories": ["security", "government", "utilities"],
+  "lang": "fr"
+}

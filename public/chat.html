@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>ALGÉRIE SENTINEL — Chat Chiffré | الدردشة المشفرة</title>
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="icon" type="image/svg+xml" href="flag-icon.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&family=Noto+Kufi+Arabic:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--g:#006233;--gl:#00a855;--r:#d21034;--gold:#c8a84b;--dark:#020803;--panel:rgba(3,10,5,.98);--border:rgba(0,98,51,.3);--bord2:rgba(0,98,51,.12);--text:#cce0cc;--cyan:#00e5cc;--orange:#ff9500;}
+    *{margin:0;padding:0;box-sizing:border-box}
+    html,body{height:100%;overflow:hidden}
+    body{background:var(--dark);color:var(--text);font-family:'Rajdhani',sans-serif;display:flex;flex-direction:column}
+    .flag{height:4px;background:linear-gradient(90deg,var(--g) 50%,#fff 50%,#fff 50.5%,var(--r) 50.5%);flex-shrink:0}
+    .taskbar{height:46px;background:rgba(2,5,3,.99);border-bottom:1px solid var(--g);
+      display:flex;align-items:center;justify-content:space-between;padding:0 12px;flex-shrink:0;z-index:100}
+    .tb-left{display:flex;align-items:center;gap:8px}
+    .shield{width:24px;height:24px;background:linear-gradient(135deg,var(--g),var(--r));
+      clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+      display:flex;align-items:center;justify-content:center;font-size:11px}
+    .tb-name{font-family:'Orbitron',monospace;font-size:11px;font-weight:700;color:var(--gl);letter-spacing:2px}
+    .tb-sub-small{font-size:8px;color:rgba(0,168,85,.4);letter-spacing:1px}
+    .tb-right{display:flex;align-items:center;gap:10px}
+    .tb-time{font-family:'Orbitron',monospace;font-size:10px;color:var(--cyan)}
+    .nav-btn{background:transparent;border:1px solid rgba(0,98,51,.3);color:rgba(0,168,85,.5);
+      padding:4px 10px;font-family:'Orbitron',monospace;font-size:8px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;transition:all .2s}
+    .nav-btn:hover{border-color:var(--g);color:var(--gl)}
+    .dot{width:6px;height:6px;background:#00ff88;border-radius:50%;animation:blink 1s infinite}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+    .enc-badge{font-size:7px;font-family:'Orbitron',monospace;padding:2px 8px;
+      background:rgba(0,229,204,.08);border:1px solid rgba(0,229,204,.3);color:var(--cyan);letter-spacing:2px}
+    .main{display:flex;flex:1;overflow:hidden}
+    /* SIDEBAR */
+    .sidebar{width:220px;min-width:220px;background:rgba(3,8,4,.98);border-right:1px solid var(--border);display:flex;flex-direction:column}
+    .sb-hdr{padding:10px;border-bottom:1px solid var(--bord2);background:rgba(0,98,51,.04)}
+    .sb-title{font-family:'Orbitron',monospace;font-size:8px;color:var(--gl);letter-spacing:2px;margin-bottom:8px}
+    .channel-list{flex:1;overflow-y:auto}
+    .channel{padding:8px 10px;border-bottom:1px solid rgba(0,98,51,.06);cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:8px}
+    .channel:hover,.channel.active{background:rgba(0,98,51,.1)}
+    .channel.active{border-left:3px solid var(--gl)}
+    .ch-ico{font-size:14px;flex-shrink:0}
+    .ch-info{flex:1;min-width:0}
+    .ch-name{font-size:10px;font-weight:600;color:var(--text)}
+    .ch-last{font-size:8px;color:rgba(204,224,204,.35);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .ch-badge{background:rgba(210,16,52,.8);color:white;font-size:7px;font-family:'Orbitron',monospace;
+      padding:1px 5px;border-radius:8px;min-width:16px;text-align:center;flex-shrink:0}
+    .online-section{padding:8px 10px;border-top:1px solid var(--bord2)}
+    .online-title{font-family:'Orbitron',monospace;font-size:7px;color:rgba(0,168,85,.4);letter-spacing:2px;margin-bottom:6px}
+    .online-user{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:9px;color:rgba(204,224,204,.6)}
+    .online-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+    /* CHAT AREA */
+    .chat-area{flex:1;display:flex;flex-direction:column;min-width:0}
+    .chat-hdr{padding:10px 14px;border-bottom:1px solid var(--border);background:rgba(0,15,8,.9);flex-shrink:0;display:flex;align-items:center;justify-content:space-between}
+    .chat-hdr-left{display:flex;align-items:center;gap:10px}
+    .ch-hdr-ico{font-size:18px}
+    .ch-hdr-name{font-family:'Orbitron',monospace;font-size:11px;color:var(--gl);letter-spacing:2px}
+    .ch-hdr-sub{font-size:9px;color:rgba(0,168,85,.4)}
+    .chat-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+    .msg{display:flex;gap:10px;animation:fadeInMsg .25s ease-out}
+    @keyframes fadeInMsg{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+    .msg.me{flex-direction:row-reverse}
+    .msg-avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;font-family:'Orbitron',monospace;font-size:10px;font-weight:700}
+    .msg-body{max-width:70%;min-width:0}
+    .msg-meta{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+    .msg-name{font-size:9px;font-weight:600;font-family:'Orbitron',monospace}
+    .msg-time{font-size:7px;color:rgba(204,224,204,.25);font-family:'Orbitron',monospace}
+    .msg-enc{font-size:7px;color:rgba(0,229,204,.4);letter-spacing:1px}
+    .msg-bubble{background:rgba(0,30,15,.7);border:1px solid rgba(0,98,51,.2);padding:8px 12px;
+      border-radius:2px 8px 8px 2px;font-size:11px;line-height:1.6;word-break:break-word}
+    .msg.me .msg-bubble{background:rgba(0,60,30,.6);border-color:rgba(0,168,85,.25);border-radius:8px 2px 2px 8px}
+    .msg.me .msg-meta{flex-direction:row-reverse}
+    .msg.system .msg-bubble{background:rgba(0,229,204,.05);border-color:rgba(0,229,204,.15);color:rgba(0,229,204,.6);font-size:10px;text-align:center;width:100%}
+    .msg.system{justify-content:center}
+    .msg-file{display:flex;align-items:center;gap:8px;background:rgba(0,98,51,.1);border:1px solid rgba(0,98,51,.2);padding:8px;border-radius:4px;cursor:pointer;font-size:10px}
+    /* INPUT */
+    .chat-input-area{padding:10px 12px;border-top:1px solid var(--border);background:rgba(0,10,5,.95);flex-shrink:0}
+    .enc-line{font-size:8px;color:rgba(0,229,204,.35);font-family:'Orbitron',monospace;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+    .enc-key{color:var(--cyan);font-size:9px}
+    .input-row{display:flex;gap:6px;align-items:flex-end}
+    .chat-inp{flex:1;background:rgba(0,98,51,.07);border:1px solid rgba(0,98,51,.2);color:var(--text);
+      font-family:'Rajdhani',sans-serif;font-size:11px;padding:8px 12px;outline:none;resize:none;
+      max-height:80px;transition:border .2s;border-radius:2px}
+    .chat-inp:focus{border-color:var(--g)}
+    .send-btn{background:linear-gradient(135deg,var(--g),#004d28);border:none;color:#fff;
+      padding:8px 16px;font-family:'Orbitron',monospace;font-size:8px;letter-spacing:2px;
+      cursor:pointer;transition:all .2s;height:38px;white-space:nowrap}
+    .send-btn:hover{filter:brightness(1.2)}
+    .attach-btn{background:rgba(0,98,51,.1);border:1px solid rgba(0,98,51,.2);color:rgba(0,168,85,.5);
+      padding:8px 10px;cursor:pointer;font-size:14px;height:38px;transition:all .2s}
+    .attach-btn:hover{border-color:var(--g);color:var(--gl)}
+    /* CRYPTO KEY display */
+    .key-panel{background:rgba(0,229,204,.03);border-top:1px solid rgba(0,229,204,.1);padding:6px 12px;flex-shrink:0}
+    .key-line{font-family:'Orbitron',monospace;font-size:7px;color:rgba(0,229,204,.2);letter-spacing:1px;word-break:break-all}
+    @media(max-width:768px){.sidebar{display:none}}
+  </style>
+</head>
+<body>
+<div class="flag"></div>
+<div class="taskbar">
+  <div class="tb-left">
+    <div class="shield">🛡️</div>
+    <div>
+      <div class="tb-name">SENTINEL CHAT <span style="color:rgba(0,168,85,.4);font-size:8px">— CHIFFRÉ</span></div>
+      <div class="tb-sub-small">MODULE DE COMMUNICATION INTERNE SÉCURISÉ</div>
+    </div>
+  </div>
+  <div class="tb-right">
+    <span class="enc-badge">🔒 AES-256 ACTIF</span>
+    <div style="display:flex;align-items:center;gap:4px;font-size:8px;color:var(--gl)"><div class="dot"></div>SÉCURISÉ</div>
+    <div class="tb-time" id="clock">--:--:-- UTC</div>
+    <a href="dashboard.html" class="nav-btn">⟵ C2</a>
+  </div>
+</div>
+
+<div class="main">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sb-hdr">
+      <div class="sb-title">📡 CANAUX ACTIFS</div>
+      <div style="font-size:8px;color:rgba(0,168,85,.4)">CHIFFREMENT: AES-256-GCM</div>
+    </div>
+    <div class="channel-list" id="channelList"></div>
+    <div class="online-section">
+      <div class="online-title">OPÉRATEURS EN LIGNE</div>
+      <div id="onlineUsers"></div>
+    </div>
+  </div>
+
+  <!-- CHAT AREA -->
+  <div class="chat-area">
+    <div class="chat-hdr">
+      <div class="chat-hdr-left">
+        <span class="ch-hdr-ico" id="chIco">🛡️</span>
+        <div>
+          <div class="ch-hdr-name" id="chName">GÉNÉRAL — COMMANDEMENT</div>
+          <div class="ch-hdr-sub" id="chSub">Canal de commandement — Accès niveau 5</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:8px;font-family:'Orbitron',monospace;color:rgba(0,229,204,.4)" id="typingIndicator"></span>
+        <span style="font-size:7px;font-family:'Orbitron',monospace;color:rgba(0,168,85,.3)" id="onlineCount">4 EN LIGNE</span>
+      </div>
+    </div>
+
+    <div class="chat-msgs" id="chatMsgs"></div>
+
+    <div class="key-panel">
+      <div class="key-line" id="keyLine">CLÉ SESSION: <span id="sessionKey">--</span> | VECTEUR IV: <span id="ivDisplay">--</span></div>
+    </div>
+
+    <div class="chat-input-area">
+      <div class="enc-line">
+        <span>🔒 CHIFFREMENT ACTIF</span>
+        <span class="enc-key" id="encStatus">AES-256-GCM — CANAL SÉCURISÉ</span>
+        <span style="margin-left:auto;color:rgba(0,229,204,.25)" id="charCount">0 / 500</span>
+      </div>
+      <div class="input-row">
+        <button class="attach-btn" onclick="attachFile()" title="Joindre fichier">📎</button>
+        <textarea class="chat-inp" id="msgInput" placeholder="Taper votre message sécurisé... (Entrée pour envoyer)" rows="2"
+          oninput="updateChar()" onkeydown="handleKey(event)"></textarea>
+        <button class="send-btn" onclick="sendMessage()">▶ ENVOYER</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══ CLOCK ══
+function updateClock(){document.getElementById('clock').textContent=new Date().toUTCString().slice(17,25)+' UTC';}
+setInterval(updateClock,1000);updateClock();
+
+// ══ SIMULATED AES KEY ══
+function randomHex(n){return Array.from({length:n},()=>Math.floor(Math.random()*16).toString(16)).join('')}
+const SESSION_KEY=randomHex(32);
+const IV=randomHex(12);
+document.getElementById('sessionKey').textContent=SESSION_KEY.substring(0,16)+'...';
+document.getElementById('ivDisplay').textContent=IV;
+
+// ══ CHANNELS ══
+const CHANNELS=[
+  {id:'general',ico:'🛡️',name:'GÉNÉRAL — COMMANDEMENT',sub:'Canal de commandement — Niveau 5',badge:0,color:'var(--gl)'},
+  {id:'alger',ico:'🏙️',name:'ALGER — SECTEUR NORD',sub:'Wilaya 16 — Zone urbaine',badge:2,color:'#ff9500'},
+  {id:'sahara',ico:'🏜️',name:'SAHARA — FRONTIÈRES SUD',sub:'Zones frontalières — Tamanrasset, Illizi',badge:5,color:'#ff1744'},
+  {id:'maritime',ico:'🌊',name:'MARITIME — MÉDITERRANÉE',sub:'Surveillance côtière — 1200 km littoral',badge:1,color:'var(--cyan)'},
+  {id:'cyber',ico:'💻',name:'CYBER — ANCSSI',sub:'Sécurité informatique nationale',badge:0,color:'#9c27b0'},
+  {id:'intel',ico:'🕵️',name:'RENSEIGNEMENT — DSI',sub:'Canal classifié — Niveau MAX',badge:3,color:'var(--gold)'},
+  {id:'ouest',ico:'🏔️',name:'OUEST — FRONTIÈRE MAR/MAU',sub:'Secteur occidental — Béchar, Naâma',badge:0,color:'var(--gl)'},
+  {id:'est',ico:'🌅',name:'EST — FRONTIÈRE TUN/LIB',sub:'Secteur oriental — Tébessa, Souk Ahras',badge:1,color:'var(--gl)'},
+];
+
+let currentChannel='general';
+const channelMessages={};
+CHANNELS.forEach(c=>{channelMessages[c.id]=[];});
+
+const channelList=document.getElementById('channelList');
+function renderChannels(){
+  channelList.innerHTML='';
+  CHANNELS.forEach(ch=>{
+    const d=document.createElement('div');d.className='channel'+(ch.id===currentChannel?' active':'');
+    d.innerHTML=`<span class="ch-ico">${ch.ico}</span><div class="ch-info"><div class="ch-name" style="color:${ch.color}">${ch.name}</div><div class="ch-last">${channelMessages[ch.id].length?channelMessages[ch.id][channelMessages[ch.id].length-1].text.substring(0,30)+'...':'Aucun message'}</div></div>${ch.badge?`<span class="ch-badge">${ch.badge}</span>`:''}`;
+    d.onclick=()=>switchChannel(ch.id);
+    channelList.appendChild(d);
+  });
+}
+
+function switchChannel(id){
+  currentChannel=id;
+  const ch=CHANNELS.find(c=>c.id===id);
+  document.getElementById('chIco').textContent=ch.ico;
+  document.getElementById('chName').textContent=ch.name;
+  document.getElementById('chSub').textContent=ch.sub;
+  ch.badge=0;
+  renderChannels();
+  renderMessages();
+}
+
+// ══ USERS ══
+const USERS=[
+  {id:'me',name:'BENY-JOE',rank:'CMD',color:'#00a855'},
+  {id:'alpha',name:'OPS-ALPHA',rank:'OP1',color:'#00e5cc'},
+  {id:'bravo',name:'OPS-BRAVO',rank:'OP2',color:'#1a9fff'},
+  {id:'charlie',name:'INTEL-01',rank:'INT',color:'#c8a84b'},
+  {id:'delta',name:'CYBER-02',rank:'CYB',color:'#9c27b0'},
+];
+const onlineUsers=document.getElementById('onlineUsers');
+USERS.slice(0,4).forEach(u=>{
+  const d=document.createElement('div');d.className='online-user';
+  d.innerHTML=`<div class="online-dot" style="background:${u.color}"></div><span style="color:${u.color};font-family:'Orbitron',monospace;font-size:8px">${u.name}</span><span style="font-size:7px;color:rgba(0,168,85,.3);margin-left:auto">${u.rank}</span>`;
+  onlineUsers.appendChild(d);
+});
+
+// ══ MESSAGES ══
+function encryptSimulate(text){
+  // Visual simulation of encryption
+  return Array.from(text).map(c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('').substring(0,16)+'...';
+}
+
+function addMessage(channelId,user,text,type='normal'){
+  const msg={user,text,time:new Date().toUTCString().slice(17,25),type,encrypted:encryptSimulate(text),id:Date.now()};
+  channelMessages[channelId].push(msg);
+  if(channelId===currentChannel)renderMessages();
+  else{const ch=CHANNELS.find(c=>c.id===channelId);if(ch&&user.id!=='me')ch.badge=(ch.badge||0)+1;renderChannels();}
+}
+
+function renderMessages(){
+  const msgs=chatMsgs;
+  msgs.innerHTML='';
+  const channel=channelMessages[currentChannel];
+  channel.forEach(msg=>{
+    const d=document.createElement('div');
+    if(msg.type==='system'){
+      d.className='msg system';
+      d.innerHTML=`<div class="msg-bubble">— ${msg.text} —</div>`;
+    } else {
+      const isMe=msg.user.id==='me';
+      d.className='msg'+(isMe?' me':'');
+      d.innerHTML=`
+        <div class="msg-avatar" style="background:${msg.user.color}22;border:1px solid ${msg.user.color}44;color:${msg.user.color}">${msg.user.rank}</div>
+        <div class="msg-body">
+          <div class="msg-meta">
+            <span class="msg-name" style="color:${msg.user.color}">${msg.user.name}</span>
+            <span class="msg-time">${msg.time} UTC</span>
+            <span class="msg-enc">🔒 ${msg.encrypted}</span>
+          </div>
+          <div class="msg-bubble">${msg.text}</div>
+        </div>`;
+    }
+    msgs.appendChild(d);
+  });
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+// ══ INIT MESSAGES ══
+addMessage('general',{id:'sys'},'Canal général initialisé — Chiffrement AES-256-GCM actif','system');
+addMessage('general',USERS[1],'Bonjour équipe. Activité radar normale sur secteur Nord ce matin.');
+addMessage('general',USERS[2],'Confirmed. Secteur maritime calme. Patrouille Frégate Mourad Rais en cours.');
+addMessage('general',USERS[3],'Signal intercept analysé — non menaçant. Mise à jour rapport 0800 UTC.');
+addMessage('sahara',{id:'sys'},'Canal Sahara — Priorité CRITIQUE','system');
+addMessage('sahara',USERS[2],'ALERTE: Mouvement détecté coordonnées 22.4°N 5.1°E. Drone TB2 en route pour confirmation.');
+addMessage('sahara',USERS[1],'Reçu. Activation capteur thermique secteur Tamanrasset. Standby...');
+addMessage('maritime',USERS[2],'Embarcation non identifiée signalée à 12 milles des côtes. Surveillance activée.');
+addMessage('maritime',{id:'sys'},'Zone alerte jaune — Secteur Oran','system');
+
+// ══ SEND MESSAGE ══
+const chatMsgs=document.getElementById('chatMsgs');
+function sendMessage(){
+  const inp=document.getElementById('msgInput');
+  const text=inp.value.trim();
+  if(!text)return;
+  addMessage(currentChannel,USERS[0],text);
+  inp.value='';updateChar();
+  // Simulate response after delay
+  setTimeout(()=>{
+    const respUser=USERS[1+Math.floor(Math.random()*3)];
+    const responses=[
+      'Reçu. Message enregistré dans le système.',
+      'Confirmé. Activation du protocole correspondant.',
+      'Roger. Unité concernée notifiée.',
+      'Bien reçu. Rapport en cours de préparation.',
+      'Entendu. Standby pour confirmation.',
+    ];
+    addMessage(currentChannel,respUser,responses[Math.floor(Math.random()*responses.length)]);
+  },1500+Math.random()*2000);
+}
+
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}}
+function updateChar(){const l=document.getElementById('msgInput').value.length;document.getElementById('charCount').textContent=l+' / 500';}
+
+function attachFile(){
+  const types=['Rapport_incident_2025.pdf','Coordonnées_GPS_secteur.txt','Capture_radar_0820UTC.png','Note_renseignement_classifiée.enc'];
+  const t=types[Math.floor(Math.random()*types.length)];
+  const msg=`📎 FICHIER JOINT: ${t} [${(Math.random()*5+0.5).toFixed(1)} MB] — Chiffré`;
+  addMessage(currentChannel,USERS[0],msg);
+}
+
+// ══ SIMULATE INCOMING MESSAGES ══
+const incomingMsgs=[
+  {delay:12000,ch:'sahara',user:USERS[2],text:'Drone TB2 sur zone. Signature thermique confirmée — groupe de 4 personnes. Photographié.'},
+  {delay:20000,ch:'maritime',user:USERS[1],text:'Embarcation identifiée: pneumatique 6m. 11 personnes à bord. Coordinateur alerté.'},
+  {delay:35000,ch:'general',user:USERS[3],text:'Rapport journalier prêt. 3 incidents classés. Niveau menace: MODÉRÉ.'},
+  {delay:48000,ch:'cyber',user:USERS[4],text:'Tentative intrusion serveur DNS détectée — IP source: 185.220.x.x — Bloquée.'},
+];
+incomingMsgs.forEach(m=>setTimeout(()=>addMessage(m.ch,m.user,m.text),m.delay));
+
+// Typing indicator
+let typingTimer=null;
+document.getElementById('msgInput').addEventListener('input',()=>{
+  document.getElementById('typingIndicator').textContent='BENY-JOE est en train d\'écrire...';
+  clearTimeout(typingTimer);
+  typingTimer=setTimeout(()=>document.getElementById('typingIndicator').textContent='',1500);
+});
+
+renderChannels();renderMessages();
+</script>
+</body>
+</html>

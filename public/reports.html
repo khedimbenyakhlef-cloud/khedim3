@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ALGÉRIE SENTINEL — Rapports & PDF</title>
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="icon" type="image/svg+xml" href="flag-icon.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&family=Noto+Kufi+Arabic:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root{--g:#006233;--gl:#00a855;--r:#d21034;--gold:#c8a84b;--dark:#020803;--panel:rgba(3,10,5,.98);--border:rgba(0,98,51,.3);--bord2:rgba(0,98,51,.12);--text:#cce0cc;--cyan:#00e5cc;--orange:#ff9500;}
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{background:var(--dark);color:var(--text);font-family:'Rajdhani',sans-serif;min-height:100vh}
+    .flag{height:4px;background:linear-gradient(90deg,var(--g) 50%,#fff 50%,#fff 50.5%,var(--r) 50.5%)}
+    .taskbar{height:46px;background:rgba(2,5,3,.99);border-bottom:1px solid var(--g);
+      display:flex;align-items:center;justify-content:space-between;padding:0 14px;position:sticky;top:0;z-index:100}
+    .tb-left{display:flex;align-items:center;gap:8px}
+    .shield{width:24px;height:24px;background:linear-gradient(135deg,var(--g),var(--r));
+      clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+      display:flex;align-items:center;justify-content:center;font-size:10px}
+    .tb-name{font-family:'Orbitron',monospace;font-size:11px;font-weight:700;color:var(--gl);letter-spacing:2px}
+    .tb-sub-small{font-size:8px;color:rgba(0,168,85,.4)}
+    .tb-right{display:flex;align-items:center;gap:10px}
+    .tb-time{font-family:'Orbitron',monospace;font-size:10px;color:var(--cyan)}
+    .nav-btn{background:transparent;border:1px solid rgba(0,98,51,.3);color:rgba(0,168,85,.5);
+      padding:4px 10px;font-family:'Orbitron',monospace;font-size:8px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;transition:all .2s}
+    .nav-btn:hover{border-color:var(--g);color:var(--gl)}
+    .page{max-width:1200px;margin:0 auto;padding:20px}
+    .page-title{font-family:'Orbitron',monospace;font-size:16px;color:var(--gl);letter-spacing:4px;margin-bottom:4px}
+    .page-sub{font-size:11px;color:rgba(0,168,85,.4);letter-spacing:2px;margin-bottom:24px}
+    /* CONTROLS */
+    .controls{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px;align-items:flex-end}
+    .ctrl-group{display:flex;flex-direction:column;gap:4px}
+    .ctrl-label{font-family:'Orbitron',monospace;font-size:8px;color:rgba(0,168,85,.4);letter-spacing:2px}
+    .ctrl-input{background:rgba(0,98,51,.07);border:1px solid rgba(0,98,51,.2);color:var(--text);
+      font-family:'Rajdhani',sans-serif;font-size:10px;padding:6px 10px;outline:none;transition:border .2s;min-width:140px}
+    .ctrl-input:focus{border-color:var(--g)}
+    .ctrl-input option{background:#020803}
+    .btn-gen{background:linear-gradient(135deg,var(--g),#004d28);border:none;color:#fff;
+      font-family:'Orbitron',monospace;font-size:9px;letter-spacing:2px;padding:10px 20px;
+      cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:8px}
+    .btn-gen:hover{filter:brightness(1.2);transform:translateY(-1px)}
+    .btn-pdf{background:linear-gradient(135deg,#8b0000,#600000);border:none;color:#fff;
+      font-family:'Orbitron',monospace;font-size:9px;letter-spacing:2px;padding:10px 20px;
+      cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:8px}
+    .btn-pdf:hover{filter:brightness(1.2)}
+    /* REPORT PREVIEW */
+    .report-area{display:none}
+    .report-area.visible{display:block}
+    /* STAT CARDS */
+    .stat-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:20px}
+    .sc{background:rgba(5,14,7,.9);border:1px solid var(--bord2);padding:14px;position:relative;overflow:hidden}
+    .sc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--g),transparent)}
+    .sc-num{font-family:'Orbitron',monospace;font-size:26px;font-weight:700;color:var(--gl)}
+    .sc-lbl{font-size:9px;color:rgba(0,168,85,.4);letter-spacing:2px;text-transform:uppercase;margin-top:3px}
+    .sc-trend{font-size:9px;margin-top:6px}
+    .up{color:#ff4444}.down{color:var(--gl)}
+    /* TABLE */
+    .section-hdr{font-family:'Orbitron',monospace;font-size:10px;color:var(--gl);letter-spacing:3px;
+      margin:20px 0 10px;padding-bottom:6px;border-bottom:1px solid rgba(0,98,51,.2);display:flex;align-items:center;justify-content:space-between}
+    .report-table{width:100%;border-collapse:collapse;font-size:10px}
+    .report-table th{background:rgba(0,98,51,.15);border:1px solid var(--bord2);padding:7px 10px;
+      font-family:'Orbitron',monospace;font-size:8px;color:var(--gl);letter-spacing:1px;text-align:left}
+    .report-table td{border:1px solid var(--bord2);padding:7px 10px;color:rgba(204,224,204,.7)}
+    .report-table tr:hover td{background:rgba(0,98,51,.05)}
+    .p1-badge{background:rgba(255,23,68,.15);color:#ff4444;border:1px solid rgba(255,23,68,.3);font-size:7px;font-family:'Orbitron',monospace;padding:1px 5px;border-radius:2px}
+    .p2-badge{background:rgba(255,149,0,.1);color:var(--orange);border:1px solid rgba(255,149,0,.3);font-size:7px;font-family:'Orbitron',monospace;padding:1px 5px;border-radius:2px}
+    .p3-badge{background:rgba(0,168,85,.1);color:var(--gl);border:1px solid rgba(0,168,85,.2);font-size:7px;font-family:'Orbitron',monospace;padding:1px 5px;border-radius:2px}
+    /* CHART */
+    .chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+    .chart-box{background:rgba(5,14,7,.9);border:1px solid var(--bord2);padding:14px}
+    .chart-title{font-family:'Orbitron',monospace;font-size:8px;color:var(--gl);letter-spacing:2px;margin-bottom:12px}
+    .bar-chart{display:flex;flex-direction:column;gap:6px}
+    .bar-row{display:flex;align-items:center;gap:8px;font-size:9px}
+    .bar-label{width:120px;flex-shrink:0;color:rgba(204,224,204,.6);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .bar-track{flex:1;background:rgba(0,98,51,.1);height:14px;position:relative;border-radius:1px}
+    .bar-fill{height:100%;border-radius:1px;transition:width 1s ease-out}
+    .bar-val{font-family:'Orbitron',monospace;font-size:8px;color:var(--cyan);min-width:25px;text-align:right}
+    .pie-chart{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    .pie-item{display:flex;align-items:center;gap:6px;font-size:9px}
+    .pie-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+    .pie-label{color:rgba(204,224,204,.6)}
+    .pie-pct{font-family:'Orbitron',monospace;font-size:8px;color:var(--cyan);margin-left:auto}
+    /* TIMELINE */
+    .timeline{display:flex;flex-direction:column;gap:6px}
+    .tl-item{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid rgba(0,98,51,.07)}
+    .tl-time{font-family:'Orbitron',monospace;font-size:8px;color:rgba(0,229,204,.5);min-width:55px;flex-shrink:0}
+    .tl-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:2px}
+    .tl-text{font-size:10px;color:rgba(204,224,204,.7);line-height:1.5}
+    /* PDF preview banner */
+    .pdf-banner{background:rgba(139,0,0,.1);border:1px solid rgba(139,0,0,.3);padding:10px 14px;
+      margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
+    .pdf-banner-txt{font-size:10px;color:#ff8888;font-family:'Orbitron',monospace;font-size:8px;letter-spacing:2px}
+    /* Spinner */
+    .spinner{display:none;align-items:center;gap:8px;font-size:10px;color:var(--cyan)}
+    .spinner.active{display:flex}
+    .spin-dot{width:8px;height:8px;background:var(--cyan);border-radius:50%;animation:spinpulse .6s infinite alternate}
+    @keyframes spinpulse{from{opacity:.3;transform:scale(.8)}to{opacity:1;transform:scale(1.2)}}
+    @media(max-width:768px){.chart-grid{grid-template-columns:1fr}.controls{flex-direction:column}}
+  </style>
+</head>
+<body>
+<div class="flag"></div>
+<div class="taskbar">
+  <div class="tb-left">
+    <div class="shield">🛡️</div>
+    <div>
+      <div class="tb-name">RAPPORTS & EXPORT <span style="color:rgba(0,168,85,.4);font-size:8px">— PDF</span></div>
+      <div class="tb-sub-small">MODULE DE GÉNÉRATION DE RAPPORTS OPÉRATIONNELS</div>
+    </div>
+  </div>
+  <div class="tb-right">
+    <div class="tb-time" id="clock">--:--:-- UTC</div>
+    <a href="dashboard.html" class="nav-btn">⟵ C2</a>
+  </div>
+</div>
+
+<div class="page">
+  <div class="page-title">RAPPORTS OPÉRATIONNELS</div>
+  <div class="page-sub">GÉNÉRATION, ANALYSE ET EXPORT — SYSTÈME ALGÉRIE SENTINEL</div>
+
+  <div class="controls">
+    <div class="ctrl-group">
+      <div class="ctrl-label">TYPE DE RAPPORT</div>
+      <select class="ctrl-input" id="rType">
+        <option value="daily">📅 Rapport Journalier</option>
+        <option value="weekly">📊 Rapport Hebdomadaire</option>
+        <option value="wilaya">🗺 Rapport par Wilaya</option>
+        <option value="threat">⚠ Rapport par Type de Menace</option>
+        <option value="incident">🚨 Rapport d'Incident</option>
+      </select>
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-label">PÉRIODE</div>
+      <select class="ctrl-input" id="rPeriod">
+        <option value="today">Aujourd'hui</option>
+        <option value="7d">7 derniers jours</option>
+        <option value="30d">30 derniers jours</option>
+        <option value="custom">Personnalisé</option>
+      </select>
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-label">WILAYA (OPTIONNEL)</div>
+      <select class="ctrl-input" id="rWilaya">
+        <option value="">Toutes les wilayas</option>
+        <option>Alger</option><option>Oran</option><option>Constantine</option>
+        <option>Tamanrasset</option><option>Tindouf</option><option>Ouargla</option>
+        <option>Annaba</option><option>Béjaïa</option><option>Tizi Ouzou</option>
+        <option>Sétif</option>
+      </select>
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-label">CLASSIFICATION</div>
+      <select class="ctrl-input" id="rClass">
+        <option value="confidentiel">CONFIDENTIEL</option>
+        <option value="secret">SECRET</option>
+        <option value="ts">TRÈS SECRET</option>
+      </select>
+    </div>
+    <button class="btn-gen" onclick="generateReport()">⚙ GÉNÉRER RAPPORT</button>
+    <button class="btn-pdf" onclick="exportPDF()" id="pdfBtn" style="display:none">📥 EXPORTER PDF</button>
+    <div class="spinner" id="spinner">
+      <div class="spin-dot"></div>
+      <span>Génération en cours...</span>
+    </div>
+  </div>
+
+  <div class="report-area" id="reportArea">
+    <!-- Content injected by JS -->
+  </div>
+
+  <div style="margin:20px auto;text-align:center;padding:12px 20px;border:1px solid rgba(0,98,51,0.2);background:rgba(0,98,51,0.04);display:inline-block;max-width:480px">
+    <div style="font-family:'Orbitron',monospace;font-size:7px;color:rgba(0,168,85,0.35);letter-spacing:2px;margin-bottom:6px">▸ HÉBERGEMENT RECOMMANDÉ</div>
+    <a href="https://kinsta.com/?kaid=HUFPGOMPMRPI" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:12px;text-decoration:none">
+      <div style="background:#6422E3;padding:6px 14px;border-radius:3px;font-family:'Orbitron',monospace;font-size:11px;font-weight:700;color:#fff;letter-spacing:2px">KINSTA</div>
+      <div style="text-align:left">
+        <div style="font-size:10px;color:rgba(204,224,204,0.7);font-weight:600">Hébergement cloud haute performance</div>
+        <div style="font-size:8px;color:rgba(0,168,85,0.5);margin-top:2px;letter-spacing:1px">N°1 WORDPRESS HOSTING — GOOGLE CLOUD</div>
+      </div>
+      <div style="margin-left:auto;font-family:'Orbitron',monospace;font-size:9px;color:#6422E3;border:1px solid rgba(100,34,227,0.4);padding:3px 8px;white-space:nowrap">DÉCOUVRIR →</div>
+    </a>
+  </div>
+
+</div>
+
+<script>
+updateClock();setInterval(updateClock,1000);
+function updateClock(){document.getElementById('clock').textContent=new Date().toUTCString().slice(17,25)+' UTC';}
+
+// ══ REPORT DATA ══
+function rnd(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+
+// ══ DETECTION TYPES WITH SYMBOLS & DETAILS ══
+const DET_CATALOG = [
+  {ico:'💣', symbol:'P1-TER', type:'TERRORISME / ACTIVITÉ SUSPECTE', priority:1, category:'SÉCURITÉ INTÉRIEURE', protocol:'PROTOCOLE ROUGE — ENGAGEMENT IMMÉDIAT', arabic:'إرهاب / نشاط مشبوه', description:'Mouvement ou préparatif à caractère terroriste détecté. Signalement immédiat aux unités DRS et GN.'},
+  {ico:'💊', symbol:'P2-NAR', type:'NARCOTRAFIC DÉTECTÉ', priority:2, category:'CRIMINALITÉ ORGANISÉE', protocol:'PROTOCOLE ORANGE — SURVEILLANCE RENFORCÉE', arabic:'تهريب مخدرات', description:'Trafic de stupéfiants identifié. Coordination avec la Police Judiciaire et la DROGUES-STUPÉFIANTS.'},
+  {ico:'🔫', symbol:'P1-ARM', type:'TRAFIC D\'ARMES', priority:1, category:'SÉCURITÉ NATIONALE', protocol:'PROTOCOLE ROUGE — INTERCEPTION PRIORITAIRE', arabic:'تهريب أسلحة', description:'Convoi ou transaction d\'armes détectés. Mobilisation des forces spéciales de gendarmerie.'},
+  {ico:'👤', symbol:'P3-MIG', type:'MIGRATION IRRÉGULIÈRE', priority:3, category:'CONTRÔLE FRONTALIER', protocol:'PROTOCOLE VERT — SURVEILLANCE CONTINUE', arabic:'هجرة غير نظامية', description:'Flux migratoire non autorisé détecté aux frontières. Activation des unités PAF.'},
+  {ico:'🚢', symbol:'P2-MAR', type:'INTRUSION MARITIME', priority:2, category:'SURVEILLANCE MARITIME', protocol:'PROTOCOLE ORANGE — INTERCEPTION NAVALE', arabic:'اختراق بحري', description:'Embarcation non identifiée dans les eaux territoriales. Coordination avec la Marine Nationale.'},
+  {ico:'💻', symbol:'P1-CYB', type:'CYBERATTAQUE DÉTECTÉE', priority:1, category:'CYBERSÉCURITÉ', protocol:'PROTOCOLE ROUGE — RÉPONSE CYBER IMMÉDIATE', arabic:'هجوم إلكتروني', description:'Intrusion informatique sur infrastructure critique détectée. ANCSSI en alerte maximale.'},
+  {ico:'📦', symbol:'P2-CON', type:'CONVOI CLANDESTIN', priority:2, category:'CRIMINALITÉ TRANSFRONTALIÈRE', protocol:'PROTOCOLE ORANGE — INTERCEPTION TERRESTRE', arabic:'قافلة سرية', description:'Convoi non autorisé en transit frontalier. Mobilisation des postes douaniers renforcés.'},
+  {ico:'🔥', symbol:'P2-INC', type:'INCENDIE DÉTECTÉ', priority:2, category:'PROTECTION CIVILE', protocol:'PROTOCOLE ORANGE — INTERVENTION POMPIERS', arabic:'حريق مكتشف', description:'Départ de feu identifié par satellite thermique. Coordination avec la Protection Civile nationale.'},
+  {ico:'⚖️', symbol:'P3-COR', type:'CORRUPTION / FRAUDE', priority:3, category:'INTÉGRITÉ INSTITUTIONNELLE', protocol:'PROTOCOLE VERT — ENQUÊTE JUDICIAIRE', arabic:'فساد / احتيال', description:'Acte de corruption ou fraude financière signalé. Transmission au Parquet de la République.'},
+  {ico:'🕵️', symbol:'P1-ESP', type:'ESPIONNAGE / RENSEIGNEMENT HOSTILE', priority:1, category:'CONTRE-ESPIONNAGE', protocol:'PROTOCOLE ROUGE — CONTRE-MESURES ACTIVES', arabic:'تجسس', description:'Activité d\'espionnage étrangère détectée. Engagement immédiat de la cellule contre-espionnage DRS.'},
+  {ico:'🌊', symbol:'P3-HMI', type:'IMMIGRATION HARRAGA', priority:3, category:'SURVEILLANCE CÔTIÈRE', protocol:'PROTOCOLE VERT — ASSISTANCE EN MER', arabic:'حراقة', description:'Embarcation de fortune avec migrants interceptée. Coordination avec les Gardes-côtes.'},
+  {ico:'💰', symbol:'P2-BLA', type:'BLANCHIMENT D\'ARGENT', priority:2, category:'CRIMINALITÉ FINANCIÈRE', protocol:'PROTOCOLE ORANGE — BLOCAGE FINANCIER', arabic:'غسيل أموال', description:'Transaction financière suspecte détectée. Alerte transmise à la cellule CTRF.'},
+  {ico:'✈️', symbol:'P1-AIR', type:'INTRUSION AÉRIENNE', priority:1, category:'DÉFENSE AÉRIENNE', protocol:'PROTOCOLE ROUGE — SCRAMBLE F-16', arabic:'اختراق جوي', description:'Aéronef non identifié dans l\'espace aérien algérien. Activation de la défense aérienne DAA.'},
+  {ico:'🛢️', symbol:'P2-SAB', type:'SABOTAGE ÉNERGÉTIQUE', priority:2, category:'SÉCURITÉ ÉNERGÉTIQUE', protocol:'PROTOCOLE ORANGE — SÉCURISATION SONATRACH', arabic:'تخريب الطاقة', description:'Tentative de sabotage sur infrastructure pétrolière/gazière. Déploiement forces Sonatrach sécurité.'},
+  {ico:'🦁', symbol:'P3-ENV', type:'TRAFIC D\'ESPÈCES', priority:3, category:'ENVIRONNEMENT / BIODIVERSITÉ', protocol:'PROTOCOLE VERT — INTERVENTION DNEF', arabic:'اتجار بالحيوانات', description:'Trafic d\'espèces protégées du Sahara détecté. Coordination avec la Direction des Forêts.'},
+];
+
+function generateIncidents(){
+  const wilayas=[
+    {n:'Alger', lat:36.74, lon:3.06}, {n:'Oran', lat:35.69, lon:-0.63}, {n:'Constantine', lat:36.37, lon:6.61},
+    {n:'Tamanrasset', lat:22.79, lon:5.52}, {n:'Tindouf', lat:27.67, lon:-8.14}, {n:'Ouargla', lat:31.95, lon:5.32},
+    {n:'Annaba', lat:36.90, lon:7.76}, {n:'Béjaïa', lat:36.75, lon:5.08}, {n:'Batna', lat:35.55, lon:6.17},
+    {n:'Sétif', lat:36.19, lon:5.41}, {n:'Tlemcen', lat:34.88, lon:-1.32}, {n:'Skikda', lat:36.88, lon:6.90},
+    {n:'El Oued', lat:33.37, lon:6.87}, {n:'Ghardaïa', lat:32.49, lon:3.67}, {n:'In Guezzam', lat:19.57, lon:5.77},
+  ];
+  const sources=['SIGINT','HUMINT','DRONE PRÉDATEUR','RADAR LONGUE PORTÉE','SATELLITE SENTINEL-2','CAPTEUR IR','ANCSSI','RADAR NAVAL','PATROUILLE TERRESTRE','AGENT DE TERRAIN'];
+  const officers=['KHEDIM BENYAKHLEF / CMD','OPS ALPHA / OP1','OPS BRAVO / OP2','OFFICIER INTEL / INT'];
+  const incidents=[];
+  const count=rnd(15,30);
+  for(let i=0;i<count;i++){
+    const t=DET_CATALOG[Math.floor(Math.random()*DET_CATALOG.length)];
+    const w=wilayas[Math.floor(Math.random()*wilayas.length)];
+    const h=rnd(0,23);const m=rnd(0,59);const s=rnd(0,59);
+    const latOff=(Math.random()-0.5)*2.0;
+    const lonOff=(Math.random()-0.5)*2.0;
+    const responseTime=rnd(5,45);
+    incidents.push({
+      id:`INC-${new Date().getFullYear()}-${rnd(10000,99999)}`,
+      time:`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')} UTC`,
+      ...t,
+      wilaya:w.n,
+      lat:(w.lat+latOff).toFixed(4),
+      lon:(w.lon+lonOff).toFixed(4),
+      source:sources[Math.floor(Math.random()*sources.length)],
+      conf:rnd(62,98),
+      status:['TRAITÉ','EN COURS','FERMÉ','EN ATTENTE'][Math.floor(Math.random()*4)],
+      reportedBy:officers[Math.floor(Math.random()*officers.length)],
+      responseTime:`${responseTime} min`,
+      duration:`${rnd(10,240)} min`,
+      unitDeployed:['GN GROUPEMENT','POLICE NAT.','ANP 1ère RÉGION','DSP','GARDES-CÔTES','FORCE AÉRIENNE'][Math.floor(Math.random()*6)],
+      followUp:['Surveillance continue','Arrestation effectuée','Dossier transmis au parquet','Neutralisé','Perdu de vue — recherche active'][Math.floor(Math.random()*5)],
+    });
+  }
+  return incidents.sort((a,b)=>a.priority-b.priority);
+}
+
+let currentData=null;
+
+
+function generateReport(){
+  const spinner=document.getElementById('spinner');
+  spinner.classList.add('active');
+  document.getElementById('reportArea').classList.remove('visible');
+  document.getElementById('pdfBtn').style.display='none';
+
+  setTimeout(()=>{
+    const incidents=generateIncidents();
+    const p1=incidents.filter(i=>i.priority===1).length;
+    const p2=incidents.filter(i=>i.priority===2).length;
+    const p3=incidents.filter(i=>i.priority===3).length;
+    const resolved=incidents.filter(i=>i.status==='TRAITÉ'||i.status==='FERMÉ').length;
+    const rType=document.getElementById('rType').value;
+    const rClass=document.getElementById('rClass').value.toUpperCase();
+    const period=document.getElementById('rPeriod').options[document.getElementById('rPeriod').selectedIndex].text;
+    const now=new Date();
+    const reportRef='RPT-'+now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+String(now.getDate()).padStart(2,'0')+'-'+rnd(1000,9999);
+    const genTime=now.toUTCString();
+    currentData={incidents,p1,p2,p3,resolved,rType,rClass,period,now,reportRef,genTime};
+
+    // Wilaya stats
+    const wilayaCount={};
+    incidents.forEach(i=>{wilayaCount[i.wilaya]=(wilayaCount[i.wilaya]||0)+1;});
+    const topWilayas=Object.entries(wilayaCount).sort((a,b)=>b[1]-a[1]).slice(0,8);
+    const maxW=topWilayas[0]?topWilayas[0][1]:1;
+
+    // Threat type stats
+    const threatCount={};
+    incidents.forEach(i=>{const k=i.ico+' '+i.type;threatCount[k]=(threatCount[k]||0)+1;});
+    const topThreats=Object.entries(threatCount).sort((a,b)=>b[1]-a[1]).slice(0,6);
+
+    const avgConf=Math.round(incidents.reduce((s,i)=>s+i.conf,0)/incidents.length);
+    const resolRate=Math.round(resolved/incidents.length*100);
+
+    const priorityColors={1:'#ff1744',2:'#ff9500',3:'#00a855'};
+    const statusColor=(s)=>s==='TRAITÉ'?'#00a855':s==='EN COURS'?'#ff9500':s==='FERMÉ'?'rgba(204,224,204,.4)':'#ff6b6b';
+
+    const html=`
+    <!-- CLASSIFICATION BANNER -->
+    <div class="pdf-banner">
+      <div class="pdf-banner-txt">🔒 ${rClass} — USAGE OFFICIEL UNIQUEMENT — ALGÉRIE SENTINEL © ${now.getFullYear()}</div>
+      <div style="font-size:8px;color:rgba(255,136,136,.5);font-family:'Orbitron',monospace">REF: ${reportRef}</div>
+    </div>
+
+    <!-- HEADER BLOCK -->
+    <div style="display:grid;grid-template-columns:1fr auto;gap:16px;align-items:start;margin-bottom:20px;padding:16px;border:1px solid rgba(0,98,51,.25);background:rgba(0,98,51,.04)">
+      <div>
+        <div style="font-family:'Orbitron',monospace;font-size:16px;font-weight:900;color:var(--gl);letter-spacing:4px;margin-bottom:4px">ALGÉRIE SENTINEL</div>
+        <div style="font-family:'Noto Kufi Arabic',sans-serif;font-size:12px;color:rgba(0,168,85,.45);direction:rtl;margin-bottom:8px">نظام المراقبة الوطني متعدد المجالات</div>
+        <div style="font-family:'Orbitron',monospace;font-size:11px;color:var(--cyan);letter-spacing:2px">
+          ${rType==='daily'?'📅 RAPPORT JOURNALIER':rType==='weekly'?'📊 RAPPORT HEBDOMADAIRE':rType==='wilaya'?'🗺 RAPPORT PAR WILAYA':rType==='threat'?'⚠ RAPPORT PAR MENACE':'🚨 RAPPORT D\'INCIDENT'}
+        </div>
+        <div style="font-size:9px;color:rgba(0,168,85,.4);margin-top:4px">PÉRIODE: ${period}</div>
+      </div>
+      <div style="text-align:right;font-family:'Orbitron',monospace">
+        <div style="font-size:8px;color:rgba(0,229,204,.5);margin-bottom:4px">GÉNÉRÉ LE</div>
+        <div style="font-size:11px;color:var(--cyan)">${genTime.slice(0,16)}</div>
+        <div style="font-size:11px;color:var(--cyan)">${genTime.slice(16,25)} UTC</div>
+        <div style="margin-top:6px;font-size:8px;color:rgba(200,0,0,.6);border:1px solid rgba(200,0,0,.3);padding:2px 8px">${rClass}</div>
+      </div>
+    </div>
+
+    <!-- KPI STATS -->
+    <div class="stat-cards">
+      <div class="sc"><div class="sc-num">${incidents.length}</div><div class="sc-lbl">Total Détections</div><div class="sc-trend up">▲ Période analysée</div></div>
+      <div class="sc"><div class="sc-num" style="color:#ff4444">${p1}</div><div class="sc-lbl">Critiques P1 🔴</div><div class="sc-trend up">▲ Intervention immédiate</div></div>
+      <div class="sc"><div class="sc-num" style="color:var(--orange)">${p2}</div><div class="sc-lbl">Majeurs P2 🟠</div><div class="sc-trend">Surveillance active</div></div>
+      <div class="sc"><div class="sc-num" style="color:var(--cyan)">${p3}</div><div class="sc-lbl">Mineurs P3 🟢</div><div class="sc-trend down">▼ Traitement normal</div></div>
+      <div class="sc"><div class="sc-num">${resolRate}%</div><div class="sc-lbl">Taux résolution</div><div class="sc-trend down">▼ ${resolved}/${incidents.length} traités</div></div>
+      <div class="sc"><div class="sc-num">${avgConf}%</div><div class="sc-lbl">Confiance moy.</div><div class="sc-trend down">▼ Score IA/capteur</div></div>
+    </div>
+
+    <!-- CHARTS -->
+    <div class="chart-grid">
+      <div class="chart-box">
+        <div class="chart-title">📊 INCIDENTS PAR WILAYA — TOP 8</div>
+        <div class="bar-chart">
+          ${topWilayas.map(([name,count])=>`
+          <div class="bar-row">
+            <span class="bar-label">${name}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:${Math.round(count/maxW*100)}%;background:linear-gradient(90deg,var(--g),var(--gl))"></div></div>
+            <span class="bar-val">${count}</span>
+          </div>`).join('')}
+        </div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-title">🎯 RÉPARTITION PAR TYPE DE MENACE</div>
+        <div class="pie-chart">
+          ${topThreats.map(([name,count],idx)=>{
+            const colors=['#ff1744','#ff9500','#00a855','#00e5cc','#1a9fff','#c8a84b'];
+            const pct=Math.round(count/incidents.length*100);
+            const parts=name.split(' ');
+            return `<div class="pie-item"><div class="pie-dot" style="background:${colors[idx%6]}"></div><span class="pie-label">${parts.slice(1).join(' ').substring(0,15)}</span><span class="pie-pct">${pct}%</span></div>`;
+          }).join('')}
+        </div>
+        <div style="margin-top:12px">
+          <div style="height:8px;background:linear-gradient(90deg,#ff1744 ${Math.round(p1/incidents.length*100)}%,#ff9500 ${Math.round((p1+p2)/incidents.length*100)}%,#00a855 100%);border-radius:4px"></div>
+          <div style="display:flex;justify-content:space-between;font-size:7px;font-family:'Orbitron',monospace;color:rgba(204,224,204,.4);margin-top:4px">
+            <span style="color:#ff4444">P1: ${Math.round(p1/incidents.length*100)}%</span>
+            <span style="color:var(--orange)">P2: ${Math.round(p2/incidents.length*100)}%</span>
+            <span style="color:var(--gl)">P3: ${Math.round(p3/incidents.length*100)}%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- JOURNAL TABLE -->
+    <div class="section-hdr">
+      <span>📋 JOURNAL DES DÉTECTIONS — ${incidents.length} CAS DOCUMENTÉS</span>
+      <span style="font-size:8px;color:rgba(0,168,85,.4)">${now.toUTCString().slice(5,16)} | ${now.toUTCString().slice(17,25)} UTC</span>
+    </div>
+    <table class="report-table">
+      <thead><tr>
+        <th>ID INCIDENT</th><th>HEURE UTC</th><th>SYMBOLE</th><th>TYPE MENACE</th>
+        <th>PRI</th><th>WILAYA</th><th>SOURCE</th><th>CONFIANCE</th>
+        <th>COORDONNÉES</th><th>UNITÉ</th><th>STATUT</th>
+      </tr></thead>
+      <tbody>
+        ${incidents.map(i=>`<tr>
+          <td style="font-family:'Orbitron',monospace;font-size:7px;color:var(--cyan)">${i.id}</td>
+          <td style="font-family:'Orbitron',monospace;font-size:8px;color:rgba(0,229,204,.7)">${i.time}</td>
+          <td style="font-size:18px;text-align:center">${i.ico}</td>
+          <td style="font-size:9px;font-weight:600;color:${priorityColors[i.priority]}">${i.type}</td>
+          <td style="text-align:center"><span class="${i.priority===1?'p1-badge':i.priority===2?'p2-badge':'p3-badge'}">P${i.priority}</span></td>
+          <td style="font-size:9px">${i.wilaya}</td>
+          <td style="font-size:8px;color:rgba(0,229,204,.6)">${i.source}</td>
+          <td style="font-family:'Orbitron',monospace;font-size:8px;color:${i.conf>85?'#00a855':i.conf>70?'#ff9500':'#ff4444'}">${i.conf}%</td>
+          <td style="font-family:'Orbitron',monospace;font-size:7px;color:rgba(0,168,85,.5)">${i.lat}°N<br>${i.lon}°E</td>
+          <td style="font-size:8px;color:rgba(0,229,204,.5)">${i.unitDeployed}</td>
+          <td style="font-size:8px;font-weight:700;color:${statusColor(i.status)}">${i.status}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+
+    <!-- DETAILED CASE FILES — one card per detection -->
+    <div class="section-hdr" style="margin-top:28px">
+      🗂 FICHES DÉTAILLÉES — CAS PAR CAS (${incidents.length} DOSSIERS)
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:8px;margin-bottom:20px">
+      ${incidents.map((i,idx)=>`
+      <div style="border:1px solid ${i.priority===1?'rgba(255,23,68,.35)':i.priority===2?'rgba(255,149,0,.25)':'rgba(0,98,51,.2)'};
+                  background:rgba(${i.priority===1?'40,5,5':i.priority===2?'30,15,0':'3,10,5'},.6);
+                  padding:12px;position:relative;border-left:3px solid ${priorityColors[i.priority]}">
+        <!-- Case Header -->
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+          <div>
+            <div style="font-size:24px;margin-bottom:2px">${i.ico}</div>
+            <div style="font-family:'Orbitron',monospace;font-size:7px;color:var(--cyan);letter-spacing:1px">${i.symbol}</div>
+          </div>
+          <div style="text-align:right">
+            <span style="font-family:'Orbitron',monospace;font-size:7px;color:var(--cyan);border:1px solid rgba(0,229,204,.2);padding:1px 6px">${i.id}</span>
+            <div style="margin-top:4px"><span class="${i.priority===1?'p1-badge':i.priority===2?'p2-badge':'p3-badge'}">PRIORITÉ ${i.priority}</span></div>
+          </div>
+        </div>
+        <!-- Type -->
+        <div style="font-size:11px;font-weight:700;color:${priorityColors[i.priority]};margin-bottom:2px">${i.type}</div>
+        <div style="font-family:'Noto Kufi Arabic',sans-serif;font-size:9px;color:rgba(204,224,204,.3);direction:rtl;margin-bottom:6px">${i.arabic}</div>
+        <!-- Category + Protocol -->
+        <div style="font-size:8px;color:rgba(0,229,204,.5);letter-spacing:1px;margin-bottom:2px">📂 ${i.category}</div>
+        <div style="font-size:8px;color:${i.priority===1?'#ff6b6b':'rgba(204,224,204,.45)'};font-style:italic;margin-bottom:8px">⚙ ${i.protocol}</div>
+        <!-- Description -->
+        <div style="font-size:9px;color:rgba(204,224,204,.55);line-height:1.6;border-left:2px solid rgba(0,98,51,.3);padding-left:8px;margin-bottom:8px">${i.description}</div>
+        <!-- Data Grid -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:8px">
+          <div style="background:rgba(0,0,0,.3);padding:4px 6px">
+            <div style="color:rgba(0,168,85,.4);font-size:7px;margin-bottom:1px">⏰ HEURE DÉTECTION</div>
+            <div style="font-family:'Orbitron',monospace;color:var(--cyan)">${i.time}</div>
+          </div>
+          <div style="background:rgba(0,0,0,.3);padding:4px 6px">
+            <div style="color:rgba(0,168,85,.4);font-size:7px;margin-bottom:1px">📍 WILAYA</div>
+            <div style="color:var(--text);font-weight:600">${i.wilaya}</div>
+          </div>
+          <div style="background:rgba(0,0,0,.3);padding:4px 6px">
+            <div style="color:rgba(0,168,85,.4);font-size:7px;margin-bottom:1px">🌐 COORDONNÉES GPS</div>
+            <div style="font-family:'Orbitron',monospace;font-size:7px;color:rgba(0,168,85,.6)">${i.lat}°N / ${i.lon}°E</div>
+          </div>
+          <div style="background:rgba(0,0,0,.3);padding:4px 6px">
+            <div style="color:rgba(0,168,85,.4);font-size:7px;margin-bottom:1px">📡 SOURCE</div>
+            <div style="color:rgba(0,229,204,.7)">${i.source}</div>
+          </div>
+          <div style="background:rgba(0,0,0,.3);padding:4px 6px">
+            <div style="color:rgba(0,168,85,.4);font-size:7px;margin-bottom:1px">🎯 CONFIANCE IA</div>
+            <div style="font-family:'Orbitron',monospace;color:${i.conf>85?'#00a855':i.conf>70?'#ff9500':'#ff4444'};font-weight:700">${i.conf}%</div>
+          </div>
+          <div style="background:rgba(0,0,0,.3);padding:4px 6px">
+            <div style="color:rgba(0,168,85,.4);font-size:7px;margin-bottom:1px">⏱ TEMPS RÉPONSE</div>
+            <div style="font-family:'Orbitron',monospace;color:rgba(0,229,204,.6)">${i.responseTime}</div>
+          </div>
+          <div style="background:rgba(0,0,0,.3);padding:4px 6px">
+            <div style="color:rgba(0,168,85,.4);font-size:7px;margin-bottom:1px">🪖 UNITÉ DÉPLOYÉE</div>
+            <div style="font-size:8px;color:rgba(204,224,204,.6)">${i.unitDeployed}</div>
+          </div>
+          <div style="background:rgba(0,0,0,.3);padding:4px 6px">
+            <div style="color:rgba(0,168,85,.4);font-size:7px;margin-bottom:1px">👤 RAPPORTÉ PAR</div>
+            <div style="font-size:7px;color:rgba(0,168,85,.5)">${i.reportedBy}</div>
+          </div>
+        </div>
+        <!-- Follow-up + Status -->
+        <div style="margin-top:6px;padding:5px 8px;background:rgba(0,0,0,.25);border-top:1px solid rgba(0,98,51,.15)">
+          <div style="font-size:7px;color:rgba(0,168,85,.35);margin-bottom:2px">📝 SUIVI OPÉRATIONNEL</div>
+          <div style="font-size:9px;color:rgba(204,224,204,.5)">${i.followUp}</div>
+        </div>
+        <div style="margin-top:4px;display:flex;justify-content:space-between;align-items:center">
+          <div style="font-size:8px;font-weight:700;color:${statusColor(i.status)}">● ${i.status}</div>
+          <div style="font-size:7px;color:rgba(0,168,85,.3);font-family:'Orbitron',monospace">DURÉE: ${i.duration}</div>
+        </div>
+        <!-- Case number watermark -->
+        <div style="position:absolute;top:8px;right:8px;font-family:'Orbitron',monospace;font-size:22px;color:rgba(0,98,51,.06);font-weight:900;pointer-events:none">${String(idx+1).padStart(2,'0')}</div>
+      </div>`).join('')}
+    </div>
+
+    <!-- TIMELINE P1 ONLY -->
+    <div class="section-hdr" style="margin-top:8px">⏱ CHRONOLOGIE — ÉVÉNEMENTS CRITIQUES P1 (${incidents.filter(i=>i.priority===1).length} INCIDENTS)</div>
+    <div class="timeline">
+      ${incidents.filter(i=>i.priority===1).map(i=>`
+      <div class="tl-item">
+        <span class="tl-time">${i.time}</span>
+        <div class="tl-dot" style="background:#ff1744"></div>
+        <div class="tl-text">
+          <strong style="color:#ff4444">[${i.symbol}]</strong> ${i.ico} <strong>${i.type}</strong>
+          — Wilaya: <strong>${i.wilaya}</strong> — GPS: ${i.lat}°N / ${i.lon}°E
+          — Source: ${i.source} — Confiance: <strong style="color:${i.conf>85?'#00a855':'#ff9500'}">${i.conf}%</strong>
+          — Unité: ${i.unitDeployed} — Statut: <strong style="color:${statusColor(i.status)}">${i.status}</strong>
+          — Suivi: ${i.followUp}
+        </div>
+      </div>`).join('')}
+    </div>
+
+    <!-- OPERATIONAL RECOMMENDATIONS -->
+    <div style="margin-top:24px;padding:16px;border:1px solid rgba(0,98,51,.2);background:rgba(0,98,51,.03)">
+      <div style="font-family:'Orbitron',monospace;font-size:9px;color:var(--gl);letter-spacing:2px;margin-bottom:10px">📝 RECOMMANDATIONS OPÉRATIONNELLES AUTOMATISÉES</div>
+      <div style="font-size:10px;color:rgba(204,224,204,.6);line-height:2">
+        1. Renforcement immédiat des effectifs dans les wilayas à haute densité d'incidents détectés.<br>
+        2. Augmentation de la fréquence des patrouilles drone aux frontières sud (Tamanrasset, Illizi, In Guezzam).<br>
+        3. Coordination renforcée avec la DRS pour tous les incidents P1 non résolus (${incidents.filter(i=>i.priority===1&&i.status==='EN COURS').length} en cours).<br>
+        4. Mise à jour des protocoles de réponse maritime suite aux nouvelles détections en Méditerranée.<br>
+        5. Audit sécurité CYBER suite aux ${incidents.filter(i=>i.ico==='💻').length} tentatives d'intrusion détectées dans cette période.<br>
+        6. Révision des rotations d'agents HUMINT dans les zones à forte activité frontalière.<br>
+        7. Transmission au Parquet des ${incidents.filter(i=>i.status==='EN COURS'&&i.priority===1).length} dossiers critiques ouverts non résolus.
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div style="margin-top:20px;padding:12px;border-top:1px solid rgba(0,98,51,.15);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:8px;font-family:'Orbitron',monospace;color:rgba(0,168,85,.25)">
+      <span>ALGÉRIE SENTINEL v3 — SYSTÈME NATIONAL DE SURVEILLANCE MULTIDOMAINE</span>
+      <span>FONDÉ PAR: KHEDIM BENYAKHLEF DIT BENY-JOE</span>
+      <span>${rClass} — REF: ${reportRef}</span>
+    </div>`;
+
+    document.getElementById('reportArea').innerHTML=html;
+    document.getElementById('reportArea').classList.add('visible');
+    document.getElementById('pdfBtn').style.display='flex';
+    spinner.classList.remove('active');
+    setTimeout(()=>document.querySelectorAll('.bar-fill').forEach(b=>b.style.width=b.style.width),100);
+  },1200);
+}
+
+
+// ══ PDF EXPORT — COMPLET ══
+function exportPDF(){
+  const btn=document.getElementById('pdfBtn');
+  btn.textContent='⏳ GÉNÉRATION PDF...';btn.disabled=true;
+  setTimeout(()=>{
+    try{
+      const {jsPDF}=window.jspdf;
+      const doc=new jsPDF({orientation:'p',unit:'mm',format:'a4'});
+      const d=currentData;
+      const now=d.now;
+      const rClass=d.rClass;
+
+      function newPage(){
+        doc.addPage();
+        doc.setFillColor(2,8,3);
+        doc.rect(0,0,210,297,'F');
+        doc.setFillColor(0,98,51); doc.rect(0,0,105,2,'F');
+        doc.setFillColor(210,16,52); doc.rect(105,0,105,2,'F');
+        return 12;
+      }
+
+      // ── PAGE 1: HEADER + STATS ──
+      doc.setFillColor(2,8,3);
+      doc.rect(0,0,210,297,'F');
+      // Flag stripe
+      doc.setFillColor(0,98,51); doc.rect(0,0,105,4,'F');
+      doc.setFillColor(210,16,52); doc.rect(105,0,105,4,'F');
+      // Title bar
+      doc.setFillColor(0,15,8); doc.rect(0,4,210,18,'F');
+      doc.setDrawColor(0,80,40); doc.line(0,22,210,22);
+      // Title
+      doc.setTextColor(0,200,80); doc.setFontSize(16); doc.setFont('helvetica','bold');
+      doc.text('ALGERIE SENTINEL',14,15);
+      doc.setFontSize(7); doc.setTextColor(0,100,50); doc.setFont('helvetica','normal');
+      doc.text('SYSTEME NATIONAL DE SURVEILLANCE MULTIDOMAINE',14,20);
+      // Right info
+      doc.setTextColor(0,229,204); doc.setFontSize(8); doc.setFont('helvetica','bold');
+      doc.text('GENERE: '+now.toUTCString().slice(0,25)+' UTC',210,11,{align:'right'});
+      doc.setTextColor(200,50,50); doc.setFontSize(7);
+      doc.text(rClass+' — USAGE OFFICIEL UNIQUEMENT',210,17,{align:'right'});
+      doc.setTextColor(0,180,180); doc.setFontSize(7);
+      doc.text('REF: '+d.reportRef,210,21,{align:'right'});
+      // Report type
+      doc.setFillColor(0,30,15); doc.rect(0,22,210,10,'F');
+      doc.setTextColor(0,229,204); doc.setFontSize(10); doc.setFont('helvetica','bold');
+      doc.text('RAPPORT OPERATIONNEL — '+d.period.toUpperCase(),14,29);
+
+      let y=40;
+      // Stats
+      doc.setTextColor(0,168,85); doc.setFontSize(8); doc.setFont('helvetica','bold');
+      doc.text('STATISTIQUES OPERATIONNELLES',14,y); y+=5;
+      const stats=[
+        {lbl:'TOTAL DETECTIONS',val:d.incidents.length,c:[0,168,85]},
+        {lbl:'CRITIQUES P1',val:d.p1,c:[220,30,30]},
+        {lbl:'MAJEURS P2',val:d.p2,c:[200,120,0]},
+        {lbl:'MINEURS P3',val:d.p3,c:[0,150,80]},
+        {lbl:'RESOLUS',val:d.resolved,c:[0,200,130]},
+        {lbl:'TAUX RESOLUTION',val:Math.round(d.resolved/d.incidents.length*100)+'%',c:[0,180,100]},
+      ];
+      stats.forEach((s,i)=>{
+        const x=14+(i%3)*64;
+        const yy=y+(i<3?0:16);
+        doc.setFillColor(0,20,10); doc.rect(x,yy,60,12,'F');
+        doc.setDrawColor(0,60,30); doc.rect(x,yy,60,12,'S');
+        doc.setTextColor(...s.c); doc.setFontSize(13); doc.setFont('helvetica','bold');
+        doc.text(String(s.val),x+3,yy+8);
+        doc.setFontSize(5.5); doc.setTextColor(0,100,50);
+        doc.text(s.lbl,x+3,yy+11.5);
+      });
+      y+=36;
+
+      // ── TABLE HEADER ──
+      doc.setFillColor(0,50,25); doc.rect(14,y,182,7,'F');
+      doc.setTextColor(0,229,204); doc.setFontSize(6.5); doc.setFont('helvetica','bold');
+      const cols=['ID','HEURE UTC','SYMB','TYPE MENACE','P','WILAYA','SOURCE','CONF','COORDONNEES','STATUT'];
+      const cw=[24,16,8,36,6,22,18,10,24,18];
+      let cx=14;
+      cols.forEach((c,i)=>{doc.text(c,cx+1,y+4.5);cx+=cw[i];});
+      y+=7;
+
+      // ── TABLE ROWS ──
+      d.incidents.forEach((inc,idx)=>{
+        if(y>278){y=newPage();}
+        if(idx%2===0){doc.setFillColor(0,14,7);doc.rect(14,y,182,6,'F');}
+        const pc=inc.priority===1?[220,50,50]:inc.priority===2?[200,120,0]:[0,150,80];
+        doc.setFontSize(5.5); cx=14;
+        doc.setTextColor(0,180,200);doc.setFont('helvetica','bold');
+        doc.text(inc.id,cx+1,y+4);cx+=cw[0];
+        doc.setTextColor(0,200,180);doc.setFont('helvetica','normal');
+        doc.text(inc.time.substring(0,8),cx+1,y+4);cx+=cw[1];
+        doc.setFontSize(8);doc.text(inc.ico||'',cx+1,y+4.5);cx+=cw[2];doc.setFontSize(5.5);
+        doc.setTextColor(...pc);doc.setFont('helvetica','bold');
+        doc.text(inc.type.substring(0,22),cx+1,y+4);cx+=cw[3];
+        doc.setTextColor(...pc);doc.text('P'+inc.priority,cx+1,y+4);cx+=cw[4];
+        doc.setTextColor(180,210,180);doc.setFont('helvetica','normal');
+        doc.text(inc.wilaya.substring(0,13),cx+1,y+4);cx+=cw[5];
+        doc.setTextColor(0,180,180);doc.text(inc.source.substring(0,11),cx+1,y+4);cx+=cw[6];
+        const confC=inc.conf>85?[0,200,80]:inc.conf>70?[200,150,0]:[200,50,50];
+        doc.setTextColor(...confC);doc.setFont('helvetica','bold');
+        doc.text(inc.conf+'%',cx+1,y+4);cx+=cw[7];
+        doc.setTextColor(0,140,100);doc.setFont('helvetica','normal');
+        doc.text(inc.lat+'N',cx+1,y+3);doc.text(inc.lon+'E',cx+1,y+6);cx+=cw[8];
+        const sc=inc.status==='TRAITE'||inc.status==='TRAITÉ'?[0,180,80]:inc.status==='EN COURS'?[200,130,0]:[150,150,150];
+        doc.setTextColor(...sc);doc.setFont('helvetica','bold');
+        doc.text(inc.status.substring(0,8),cx+1,y+4);
+        y+=6;
+      });
+
+      // ── PAGE: DETAILED CASE FILES ──
+      y=newPage();
+      doc.setTextColor(0,200,80);doc.setFontSize(11);doc.setFont('helvetica','bold');
+      doc.text('FICHES DETAILLEES — CAS PAR CAS ('+d.incidents.length+' DOSSIERS)',14,y);y+=8;
+
+      d.incidents.forEach((inc,idx)=>{
+        const boxH=46;
+        if(y+boxH>285){y=newPage();}
+        const borderC=inc.priority===1?[180,20,20]:inc.priority===2?[180,100,0]:[0,80,40];
+        doc.setFillColor(3,10,5);doc.rect(14,y,182,boxH,'F');
+        doc.setDrawColor(...borderC);doc.rect(14,y,182,boxH,'S');
+        doc.setFillColor(...borderC);doc.rect(14,y,3,boxH,'F');
+
+        // Icon + symbol + ID
+        doc.setFontSize(16);doc.setTextColor(200,200,200);
+        doc.text(inc.ico||'',19,y+12);
+        doc.setFontSize(7);doc.setFont('helvetica','bold');
+        const pc=inc.priority===1?[220,50,50]:inc.priority===2?[200,120,0]:[0,160,80];
+        doc.setTextColor(...pc);
+        doc.text(inc.symbol||('P'+inc.priority+'-DET'),30,y+8);
+        doc.text(inc.type,30,y+14);
+        doc.setFontSize(6);doc.setTextColor(0,180,180);
+        doc.text(inc.id,155,y+6,{align:'right'});
+        doc.setFillColor(...pc);doc.rect(156,y+8,24,5,'F');
+        doc.setTextColor(255,255,255);doc.setFontSize(5.5);doc.setFont('helvetica','bold');
+        doc.text('PRIORITE '+inc.priority,168,y+11.5,{align:'center'});
+
+        // Category / Protocol
+        doc.setFontSize(6);doc.setTextColor(0,180,180);doc.setFont('helvetica','normal');
+        doc.text('CATEGORIE: '+inc.category,30,y+20);
+        doc.setTextColor(inc.priority===1?[220,80,80]:[150,150,150]);
+        doc.text('PROTOCOLE: '+inc.protocol,30,y+25);
+
+        // Description
+        doc.setTextColor(150,180,150);doc.setFontSize(5.5);
+        const descLines=doc.splitTextToSize(inc.description,100);
+        doc.text(descLines,30,y+30);
+
+        // Data grid right side
+        const gx=120;
+        doc.setFontSize(5);doc.setTextColor(0,120,60);
+        const fields=[
+          ['HEURE',inc.time],['WILAYA',inc.wilaya],
+          ['GPS',inc.lat+'N / '+inc.lon+'E'],['SOURCE',inc.source],
+          ['CONFIANCE',inc.conf+'%'],['REPONSE',inc.responseTime],
+          ['UNITE',inc.unitDeployed],['RAPPORTE',inc.reportedBy.substring(0,18)],
+        ];
+        fields.forEach(([lbl,val],fi)=>{
+          const fx=gx+(fi%2)*37; const fy=y+7+(Math.floor(fi/2)*9);
+          doc.setFillColor(0,8,4);doc.rect(fx,fy-3,34,8,'F');
+          doc.setTextColor(0,100,50);doc.setFontSize(4.5);doc.text(lbl,fx+1,fy);
+          doc.setTextColor(140,200,140);doc.setFontSize(5.5);
+          doc.text(val.substring(0,16),fx+1,fy+4);
+        });
+
+        // Follow-up + Status bar
+        doc.setFillColor(0,5,2);doc.rect(17,y+boxH-10,176,8,'F');
+        doc.setTextColor(0,120,60);doc.setFontSize(5);
+        doc.text('SUIVI: ',19,y+boxH-5);
+        doc.setTextColor(140,180,140);doc.setFontSize(5.5);
+        doc.text(inc.followUp.substring(0,50),33,y+boxH-5);
+        const sc2=inc.status==='TRAITE'||inc.status==='TRAITÉ'?[0,180,80]:inc.status==='EN COURS'?[200,130,0]:[150,150,150];
+        doc.setTextColor(...sc2);doc.setFont('helvetica','bold');
+        doc.text('● '+inc.status,170,y+boxH-5,{align:'right'});
+
+        y+=boxH+4;
+      });
+
+      // ── LAST PAGE: RECOMMENDATIONS + FOOTER ──
+      y=newPage();
+      doc.setTextColor(0,200,80);doc.setFontSize(11);doc.setFont('helvetica','bold');
+      doc.text('RECOMMANDATIONS OPERATIONNELLES',14,y);y+=8;
+      const recs=[
+        '1. Renforcement des effectifs dans les wilayas a haute densite d\'incidents.',
+        '2. Augmentation des patrouilles drone aux frontieres sud (Tamanrasset, Illizi, In Guezzam).',
+        '3. Coordination renforcee avec la DRS pour les '+d.incidents.filter(i=>i.priority===1&&i.status==='EN COURS').length+' incidents P1 non resolus.',
+        '4. Mise a jour des protocoles de reponse maritime suite aux nouvelles detections.',
+        '5. Audit securite CYBER suite aux detections d\'intrusion electronique.',
+        '6. Revision des rotations agents HUMINT dans les zones a forte activite frontaliere.',
+        '7. Transmission au Parquet des dossiers critiques ouverts.',
+      ];
+      recs.forEach(r=>{
+        if(y>275){y=newPage();}
+        doc.setFillColor(0,10,5);doc.rect(14,y-3,182,9,'F');
+        doc.setDrawColor(0,50,25);doc.rect(14,y-3,182,9,'S');
+        doc.setFillColor(0,98,51);doc.rect(14,y-3,3,9,'F');
+        doc.setTextColor(150,200,150);doc.setFontSize(7);doc.setFont('helvetica','normal');
+        const lines=doc.splitTextToSize(r,172);
+        doc.text(lines,20,y+2);
+        y+=lines.length*7+2;
+      });
+
+      // Footer on last page
+      doc.setFillColor(0,15,8);doc.rect(0,283,210,14,'F');
+      doc.setFillColor(0,98,51);doc.rect(0,283,105,2,'F');
+      doc.setFillColor(210,16,52);doc.rect(105,283,105,2,'F');
+      doc.setTextColor(0,100,50);doc.setFontSize(6);
+      doc.text('ALGERIE SENTINEL © '+now.getFullYear()+' — FONDE PAR: KHEDIM BENYAKHLEF DIT BENY-JOE',14,291);
+      doc.text(rClass+' — REF: '+d.reportRef+'  — NE PAS DIFFUSER SANS AUTORISATION',14,295);
+      doc.text('TOTAL: '+d.incidents.length+' CAS',210,291,{align:'right'});
+      doc.text('GENERE: '+now.toUTCString().slice(0,25)+' UTC',210,295,{align:'right'});
+
+      // Page numbers
+      const totalPages=doc.internal.getNumberOfPages();
+      for(let p=1;p<=totalPages;p++){
+        doc.setPage(p);
+        doc.setFontSize(6);doc.setTextColor(0,80,40);
+        doc.text('PAGE '+p+'/'+totalPages,105,293,{align:'center'});
+      }
+
+      doc.save('AlgerieSentinel_Rapport_'+now.toISOString().slice(0,10)+'_'+d.reportRef+'.pdf');
+    }catch(e){alert('Erreur PDF: '+e.message);console.error(e);}
+    btn.textContent='📥 EXPORTER PDF';btn.disabled=false;
+  },600);
+}
+</script>
+</body>
+</html>

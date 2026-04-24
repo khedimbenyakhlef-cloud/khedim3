@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ALGÉRIE SENTINEL — Centre C2 | مركز القيادة</title>
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="icon" type="image/svg+xml" href="flag-icon.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&family=Noto+Kufi+Arabic:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root{
+      --g:#006233;--gl:#00a855;--r:#d21034;
+      --gold:#c8a84b;--gl2:#e8c96b;
+      --dark:#020803;--panel:rgba(3,10,5,.98);--panel2:rgba(5,14,7,.96);
+      --border:rgba(0,98,51,.3);--bord2:rgba(0,98,51,.12);
+      --text:#cce0cc;--cyan:#00e5cc;--orange:#ff9500;--blue:#1a9fff;
+    }
+    *{margin:0;padding:0;box-sizing:border-box}
+    html,body{height:100%;overflow:hidden}
+    body{background:#020803;color:var(--text);font-family:'Rajdhani',sans-serif;display:flex;flex-direction:column}
+    .flag{height:4px;background:linear-gradient(90deg,var(--g) 50%,#fff 50%,#fff 50.5%,var(--r) 50.5%);flex-shrink:0}
+    .taskbar{height:46px;background:rgba(2,5,3,.99);border-bottom:1px solid var(--g);
+      display:flex;align-items:center;justify-content:space-between;padding:0 10px;flex-shrink:0;z-index:2000}
+    .tb-left{display:flex;align-items:center;gap:8px;flex-shrink:0}
+    .shield{width:26px;height:26px;background:linear-gradient(135deg,var(--g),var(--r));
+      clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);
+      display:flex;align-items:center;justify-content:center;font-size:11px;
+      animation:sp 2.5s ease-in-out infinite}
+    @keyframes sp{0%,100%{filter:drop-shadow(0 0 4px var(--g))}50%{filter:drop-shadow(0 0 14px var(--gl))}}
+    .tb-name{font-family:'Orbitron',monospace;font-size:11px;font-weight:700;color:var(--gl);letter-spacing:2px}
+    .tb-sub-small{font-size:8px;color:rgba(0,168,85,.4);letter-spacing:1px}
+    .tb-center{display:flex;gap:2px;overflow-x:auto;flex:1;margin:0 8px}
+    .nav-btn{background:transparent;border:1px solid transparent;color:rgba(0,168,85,.45);
+      padding:4px 8px;font-family:'Orbitron',monospace;font-size:8px;letter-spacing:1px;
+      cursor:pointer;transition:all .2s;white-space:nowrap;flex-shrink:0;text-decoration:none;display:inline-flex;align-items:center}
+    .nav-btn:hover,.nav-btn.active{border-color:var(--g);color:var(--gl);background:rgba(0,98,51,.1)}
+    .tb-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+    .tb-time{font-family:'Orbitron',monospace;font-size:10px;color:var(--cyan);white-space:nowrap}
+    .tb-sys{display:flex;align-items:center;gap:4px;font-size:8px;color:var(--gl)}
+    .dot{width:6px;height:6px;background:#00ff88;border-radius:50%;animation:blink 1s infinite;flex-shrink:0}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+    .alert-bar{background:rgba(210,16,52,.1);border-bottom:1px solid rgba(210,16,52,.3);
+      padding:5px 12px;display:flex;align-items:center;gap:8px;flex-shrink:0;overflow:hidden}
+    .alert-bar.hidden{display:none}
+    .alert-lbl{font-family:'Orbitron',monospace;font-size:8px;color:#ff4444;letter-spacing:2px;white-space:nowrap;animation:af 1.2s infinite}
+    @keyframes af{0%,100%{opacity:1}50%{opacity:.3}}
+    .alert-ticker{font-size:10px;color:#ff8888;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+    .alert-close{background:none;border:none;color:rgba(255,100,100,.4);cursor:pointer;font-size:14px;margin-left:auto;flex-shrink:0}
+
+    /* FILTER BAR */
+    .filter-bar{background:rgba(0,10,5,.9);border-bottom:1px solid var(--bord2);
+      padding:5px 10px;display:flex;align-items:center;gap:6px;flex-shrink:0;flex-wrap:wrap}
+    .filter-label{font-family:'Orbitron',monospace;font-size:7px;color:rgba(0,168,85,.4);letter-spacing:2px;white-space:nowrap}
+    .filter-btn{background:transparent;border:1px solid rgba(0,98,51,.2);color:rgba(204,224,204,.5);
+      padding:3px 8px;font-size:8px;cursor:pointer;transition:all .2s;border-radius:2px;font-family:'Rajdhani',sans-serif}
+    .filter-btn:hover,.filter-btn.on{background:rgba(0,98,51,.2);border-color:var(--g);color:var(--gl)}
+    .filter-btn.p1.on{background:rgba(255,23,68,.15);border-color:#ff1744;color:#ff4444}
+    .filter-btn.p2.on{background:rgba(255,149,0,.1);border-color:var(--orange);color:var(--orange)}
+    .filter-wilaya{background:rgba(0,10,5,.9);border:1px solid rgba(0,98,51,.2);color:var(--text);
+      font-size:8px;padding:3px 6px;font-family:'Rajdhani',sans-serif;cursor:pointer;max-width:130px}
+    .filter-wilaya option{background:#020803}
+
+    .main{display:flex;flex:1;overflow:hidden}
+    .left-panel{width:255px;min-width:255px;background:var(--panel);
+      border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;transition:transform .3s;z-index:100}
+    .left-panel.collapsed{transform:translateX(-100%);position:absolute;height:calc(100% - 50px);margin-top:50px}
+    .p-section{border-bottom:1px solid var(--bord2);flex-shrink:0}
+    .p-hdr{padding:7px 10px;display:flex;align-items:center;justify-content:space-between;background:rgba(0,98,51,.04)}
+    .p-hdr h3{font-family:'Orbitron',monospace;font-size:8px;color:var(--gl);letter-spacing:2px}
+    .p-count{font-family:'Orbitron',monospace;font-size:9px;color:var(--cyan)}
+    .geo-box{padding:8px 10px;background:rgba(0,20,15,.5);border-bottom:1px solid var(--bord2)}
+    .geo-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+    .geo-key{font-size:8px;color:rgba(0,168,85,.4);letter-spacing:1px}
+    .geo-val-s{font-family:'Orbitron',monospace;font-size:9px;color:var(--cyan)}
+    .geo-bar{height:1px;background:linear-gradient(90deg,var(--g),transparent);margin:6px 0}
+    .assets-list{overflow-y:auto;max-height:140px}
+    .asset-row{padding:5px 10px;border-bottom:1px solid rgba(0,98,51,.05);
+      display:flex;align-items:center;gap:6px;cursor:pointer;transition:background .2s}
+    .asset-row:hover{background:rgba(0,98,51,.08)}
+    .a-ico{font-size:13px}.a-info{flex:1;min-width:0}
+    .a-name{font-size:9px;color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .a-type{font-size:7px;color:rgba(0,168,85,.35);letter-spacing:1px}
+    .a-st{font-size:6px;font-family:'Orbitron',monospace;letter-spacing:1px;padding:2px 4px;border-radius:2px}
+    .st-actif{background:rgba(0,255,136,.1);color:#00ff88;border:1px solid rgba(0,255,136,.2)}
+    .st-mission{background:rgba(255,149,0,.1);color:var(--orange);border:1px solid rgba(255,149,0,.2)}
+    .st-hs{background:rgba(210,16,52,.1);color:#ff4444;border:1px solid rgba(210,16,52,.2)}
+    .det-feed{flex:1;overflow-y:auto}
+    .det-item{padding:7px 10px;border-bottom:1px solid rgba(0,98,51,.06);cursor:pointer;
+      transition:background .2s;animation:slideIn .3s ease-out}
+    @keyframes slideIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
+    .det-item:hover{background:rgba(0,98,51,.06)}
+    .det-item.p1{border-left:3px solid #ff1744}
+    .det-item.p2{border-left:3px solid var(--orange)}
+    .det-item.p3{border-left:3px solid rgba(0,168,85,.4)}
+    .det-hdr{display:flex;align-items:center;gap:4px;margin-bottom:2px}
+    .det-ico{font-size:12px}.det-type{font-size:9px;font-weight:700;color:var(--text);flex:1}
+    .det-conf{font-size:7px;font-family:'Orbitron',monospace;color:var(--cyan)}
+    .det-src{font-size:7px;color:rgba(0,168,85,.4);letter-spacing:1px;margin-bottom:1px}
+    .det-coords{font-family:'Orbitron',monospace;font-size:7px;color:rgba(0,168,85,.3)}
+    .det-time{font-size:7px;color:rgba(0,168,85,.22)}
+    .map-container{flex:1;position:relative;min-width:0}
+    #map{width:100%;height:100%;background:#010e04}
+    .map-ov{position:absolute;z-index:500;background:rgba(2,8,4,.93);
+      border:1px solid var(--border);backdrop-filter:blur(10px);pointer-events:none}
+    .map-title{top:10px;left:50%;transform:translateX(-50%);padding:6px 18px;
+      font-family:'Orbitron',monospace;font-size:9px;color:var(--gl);letter-spacing:3px;white-space:nowrap}
+    .map-coords-box{bottom:30px;left:10px;padding:6px 10px;font-family:'Orbitron',monospace;font-size:8px;color:var(--cyan)}
+    .map-legend{bottom:30px;right:10px;padding:8px 12px}
+    .leg-item{display:flex;align-items:center;gap:6px;font-size:8px;color:var(--text);margin-bottom:3px}
+    .leg-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+    .stats-topbar{display:none;background:rgba(2,8,4,.95);border-bottom:1px solid var(--bord2);
+      padding:5px 10px;flex-shrink:0;gap:0;overflow-x:auto}
+    .st-mini{flex:1;text-align:center;min-width:55px;flex-shrink:0}
+    .st-mini-num{font-family:'Orbitron',monospace;font-size:13px;color:var(--gl)}
+    .st-mini-lbl{font-size:7px;color:rgba(0,168,85,.35);letter-spacing:1px}
+    .right-panel{width:210px;min-width:210px;background:var(--panel2);
+      border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+    .r-section{border-bottom:1px solid var(--bord2);padding:8px;flex-shrink:0}
+    .r-title{font-family:'Orbitron',monospace;font-size:8px;color:var(--gl);letter-spacing:2px;margin-bottom:7px}
+    .inp{width:100%;background:rgba(0,98,51,.07);border:1px solid rgba(0,98,51,.2);
+      color:var(--text);font-family:'Rajdhani',sans-serif;font-size:10px;padding:5px 7px;
+      outline:none;transition:border .2s;margin-bottom:4px}
+    .inp:focus{border-color:var(--g)}
+    select.inp option{background:#020803}
+    .btn-add{width:100%;background:linear-gradient(135deg,var(--g),#004d28);border:none;
+      color:#fff;font-family:'Orbitron',monospace;font-size:8px;letter-spacing:2px;
+      padding:7px;cursor:pointer;margin-top:4px;transition:all .2s}
+    .btn-add:hover{filter:brightness(1.2)}
+    .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+    .s-box{background:rgba(0,98,51,.06);border:1px solid var(--bord2);padding:7px;text-align:center;position:relative}
+    .s-box::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--g),transparent)}
+    .s-num{font-family:'Orbitron',monospace;font-size:15px;color:var(--gl);font-weight:700}
+    .s-lbl{font-size:7px;color:rgba(0,168,85,.35);letter-spacing:1px;margin-top:1px}
+    .threat-meter{margin-top:7px}
+    .threat-level{display:flex;align-items:center;justify-content:space-between;margin-bottom:3px}
+    .t-lbl{font-size:8px;color:rgba(0,168,85,.5)}.t-val{font-family:'Orbitron',monospace;font-size:8px;color:var(--orange)}
+    .t-bar{height:4px;background:rgba(0,98,51,.15);border-radius:2px;overflow:hidden;margin-bottom:5px}
+    .t-fill{height:100%;background:linear-gradient(90deg,var(--g),var(--orange));border-radius:2px;transition:width .5s}
+    .alerts-scroll{flex:1;overflow-y:auto}
+    .alert-item{padding:6px 8px;border-bottom:1px solid var(--bord2);font-size:9px;cursor:pointer;transition:background .2s}
+    .alert-item:hover{background:rgba(210,16,52,.05)}
+    .alert-item.crit{border-left:2px solid var(--r);color:#ff8888}
+    .alert-item.warn{border-left:2px solid var(--orange);color:#ffb86c}
+    .alert-item.info{border-left:2px solid var(--g);color:rgba(0,168,85,.7)}
+    .al-time{font-family:'Orbitron',monospace;font-size:6px;color:rgba(255,255,255,.2);margin-top:1px}
+    /* Modules bar */
+    .modules-bar{display:flex;gap:3px;padding:4px 8px;background:rgba(0,5,2,.95);border-bottom:1px solid var(--bord2);flex-shrink:0;overflow-x:auto}
+    .mod-btn{background:rgba(0,20,10,.8);border:1px solid rgba(0,98,51,.2);color:rgba(0,168,85,.5);
+      padding:4px 10px;font-family:'Orbitron',monospace;font-size:7px;letter-spacing:1px;
+      cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;transition:all .2s}
+    .mod-btn:hover{border-color:var(--gl);color:var(--gl);background:rgba(0,98,51,.15)}
+    .leaflet-container{background:#010d04}
+    .leaflet-tile-pane{filter:saturate(0.3) brightness(0.5) hue-rotate(100deg)}
+    .leaflet-popup-content-wrapper{background:rgba(2,10,4,.97);border:1px solid var(--g);color:var(--text);font-family:'Rajdhani',sans-serif}
+    .leaflet-popup-tip{background:rgba(2,10,4,.97)}
+    .leaflet-popup-content{font-size:11px;line-height:1.6}
+    .leaflet-control-zoom a{background:rgba(2,10,4,.9);color:var(--gl);border-color:rgba(0,98,51,.4)}
+    .leaflet-control-zoom a:hover{background:rgba(0,98,51,.2)}
+    .panel-toggle{display:none;position:fixed;bottom:20px;left:10px;z-index:3000;
+      background:rgba(0,98,51,.9);border:1px solid var(--g);color:var(--gl);
+      width:40px;height:40px;border-radius:50%;font-size:16px;cursor:pointer;align-items:center;justify-content:center}
+    /* WS status */
+    .ws-badge{font-size:7px;font-family:'Orbitron',monospace;padding:2px 6px;border-radius:2px;letter-spacing:1px}
+    .ws-on{background:rgba(0,255,136,.1);color:#00ff88;border:1px solid rgba(0,255,136,.3)}
+    .ws-off{background:rgba(255,149,0,.1);color:var(--orange);border:1px solid rgba(255,149,0,.3)}
+    @media(max-width:1100px){.right-panel{display:none}}
+    @media(max-width:768px){
+      .left-panel{position:absolute;top:0;bottom:0;height:100%;z-index:500;transform:translateX(-100%);box-shadow:5px 0 20px rgba(0,0,0,.5)}
+      .left-panel.open{transform:translateX(0)}
+      .panel-toggle{display:flex}
+      .stats-topbar{display:flex}
+      .map-title{font-size:7px;letter-spacing:1px;padding:5px 10px}
+      .tb-sub-small,.filter-label{display:none}
+      .map-legend{display:none}
+      .modules-bar{display:none}
+    }
+  </style>
+</head>
+<body>
+<div class="flag"></div>
+<div class="taskbar">
+  <div class="tb-left">
+    <div class="shield">🛡️</div>
+    <div>
+      <div class="tb-name">ALGÉRIE SENTINEL <span style="color:rgba(0,168,85,.4);font-size:8px">— C2</span></div>
+      <div class="tb-sub-small">CENTRE DE COMMANDEMENT ET CONTRÔLE</div>
+    </div>
+  </div>
+  <div class="tb-center">
+    <button class="nav-btn active" onclick="setView('map',this)">🗺 CARTE</button>
+    <button class="nav-btn" onclick="setView('assets',this)">📋 ACTIFS</button>
+    <button class="nav-btn" onclick="setView('stats',this)">📊 STATS</button>
+  </div>
+  <div class="tb-right">
+    <span class="ws-badge ws-on" id="wsBadge">⚡ WS</span>
+    <div class="tb-sys"><div class="dot"></div>OPÉRATIONNEL</div>
+    <div class="tb-time" id="clock">--:--:-- UTC</div>
+    <a href="index.html" class="nav-btn">⟵ HOME</a>
+  </div>
+</div>
+
+<!-- MODULES BAR -->
+<div class="modules-bar">
+  <a href="chat.html" class="mod-btn">💬 CHAT CHIFFRÉ</a>
+  <a href="reports.html" class="mod-btn">📄 RAPPORTS PDF</a>
+  <a href="dashboard.html" class="mod-btn active" style="border-color:var(--g);color:var(--gl)">🗺 CARTE C2</a>
+  <a href="index.html" class="mod-btn">🛡️ ACCUEIL</a>
+</div>
+
+<!-- ALERT BAR -->
+<div class="alert-bar" id="alertBar">
+  <div class="alert-lbl">⚠ ALERTE</div>
+  <div class="alert-ticker" id="alertTicker">Initialisation du système de surveillance...</div>
+  <button class="alert-close" onclick="document.getElementById('alertBar').classList.add('hidden')">✕</button>
+</div>
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+  <span class="filter-label">FILTRES:</span>
+  <button class="filter-btn on" id="f-all" onclick="setFilter('all',this)">TOUS</button>
+  <button class="filter-btn p1" id="f-p1" onclick="setFilter('p1',this)">🔴 CRITIQUE</button>
+  <button class="filter-btn p2" id="f-p2" onclick="setFilter('p2',this)">🟠 MAJEUR</button>
+  <button class="filter-btn" id="f-p3" onclick="setFilter('p3',this)">🟢 MINEUR</button>
+  <span class="filter-label" style="margin-left:6px">WILAYA:</span>
+  <select class="filter-wilaya" id="wilayaFilter" onchange="filterByWilaya(this.value)">
+    <option value="">TOUTES LES WILAYAS</option>
+  </select>
+  <span class="filter-label" style="margin-left:6px">MENACE:</span>
+  <select class="filter-wilaya" id="threatFilter" onchange="filterByThreat(this.value)" style="max-width:150px">
+    <option value="">TOUS LES TYPES</option>
+    <option value="💣">💣 Terrorisme</option>
+    <option value="💊">💊 Narcotrafic</option>
+    <option value="🔫">🔫 Trafic armes</option>
+    <option value="👤">👤 Trafic humain</option>
+    <option value="🚢">🚢 Maritime</option>
+    <option value="💻">💻 Cybermenace</option>
+    <option value="🔥">🔥 Incendie</option>
+    <option value="📦">📦 Contrebande</option>
+  </select>
+  <span id="filterCount" style="font-size:8px;color:rgba(0,229,204,.5);font-family:'Orbitron',monospace;margin-left:auto">0 RÉSULTATS</span>
+</div>
+
+<!-- STATS TOPBAR mobile -->
+<div class="stats-topbar">
+  <div class="st-mini"><div class="st-mini-num" id="m-det">47</div><div class="st-mini-lbl">DETECT</div></div>
+  <div class="st-mini"><div class="st-mini-num" id="m-alert">3</div><div class="st-mini-lbl">ALERTES</div></div>
+  <div class="st-mini"><div class="st-mini-num" id="m-assets">14</div><div class="st-mini-lbl">ACTIFS</div></div>
+  <div class="st-mini"><div class="st-mini-num">58</div><div class="st-mini-lbl">WILAYAS</div></div>
+</div>
+
+<div class="main">
+  <!-- LEFT PANEL -->
+  <div class="left-panel" id="leftPanel">
+    <div class="geo-box">
+      <div class="p-hdr"><h3>📡 GÉOLOCALISATION</h3><span class="p-count" id="geoSt">ACTIF</span></div>
+      <div style="padding-top:6px">
+        <div class="geo-row"><span class="geo-key">LATITUDE</span><span class="geo-val-s" id="pLat">--</span></div>
+        <div class="geo-row"><span class="geo-key">LONGITUDE</span><span class="geo-val-s" id="pLon">--</span></div>
+        <div class="geo-row"><span class="geo-key">PRÉCISION</span><span class="geo-val-s" id="pAcc">--</span></div>
+        <div class="geo-row"><span class="geo-key">WILAYA</span><span class="geo-val-s" id="pWilaya">--</span></div>
+        <div class="geo-bar"></div>
+        <div class="geo-row"><span class="geo-key">ALTITUDE</span><span class="geo-val-s" id="pAlt">--</span></div>
+        <div class="geo-row"><span class="geo-key">UTC</span><span class="geo-val-s" id="pUtc">--</span></div>
+      </div>
+    </div>
+    <div class="p-section">
+      <div class="p-hdr"><h3>⚙ ACTIFS DÉPLOYÉS</h3><span class="p-count" id="assetCount">14</span></div>
+      <div class="assets-list" id="assetsList"></div>
+    </div>
+    <div class="p-hdr"><h3>📋 FLUX DÉTECTIONS</h3><span class="p-count" id="detCount">0</span></div>
+    <div class="det-feed" id="detFeed"></div>
+  </div>
+
+  <!-- CENTER MAP -->
+  <div class="map-container">
+    <div id="map"></div>
+    <div class="map-ov map-title">🇩🇿 ALGÉRIE SENTINEL — CARTE OPÉRATIONNELLE TEMPS RÉEL</div>
+    <div class="map-ov map-coords-box" id="mapCoords">LAT: -- | LON: --</div>
+    <div class="map-ov map-legend">
+      <div class="leg-item"><div class="leg-dot" style="background:#ff1744"></div>CRITIQUE P1</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#ff9500"></div>MAJEUR P2</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#00a855"></div>MINEUR P3</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#00e5cc"></div>ACTIF</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#1a9fff"></div>MA POSITION</div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+    <div class="r-section">
+      <div class="r-title">✚ SIGNALEMENT MANUEL</div>
+      <select class="inp" id="inpType">
+        <option value="💣">💣 Terrorisme</option>
+        <option value="💊">💊 Narcotrafic</option>
+        <option value="🔫">🔫 Trafic d'armes</option>
+        <option value="👤">👤 Trafic humain</option>
+        <option value="🚢">🚢 Intrusion maritime</option>
+        <option value="💰">💰 Blanchiment</option>
+        <option value="💻">💻 Cybermenace</option>
+        <option value="🔥">🔥 Incendie</option>
+        <option value="📦">📦 Contrebande</option>
+        <option value="⚖️">⚖️ Corruption</option>
+      </select>
+      <input class="inp" id="inpLat" placeholder="Latitude (ex: 36.74)" type="number" step="0.001">
+      <input class="inp" id="inpLon" placeholder="Longitude (ex: 3.06)" type="number" step="0.001">
+      <input class="inp" id="inpNote" placeholder="Note (optionnel)">
+      <button class="btn-add" onclick="addManualEvent()">✚ AJOUTER AU SYSTÈME</button>
+      <button class="btn-add" onclick="useMyPos()" style="background:linear-gradient(135deg,#004080,#002855);margin-top:3px">📍 MA POSITION</button>
+    </div>
+    <div class="r-section">
+      <div class="r-title">📊 STATISTIQUES</div>
+      <div class="stat-grid">
+        <div class="s-box"><div class="s-num" id="rDet">47</div><div class="s-lbl">DÉTECTIONS</div></div>
+        <div class="s-box"><div class="s-num" id="rAlert">3</div><div class="s-lbl">ALERTES</div></div>
+        <div class="s-box"><div class="s-num">14</div><div class="s-lbl">ACTIFS</div></div>
+        <div class="s-box"><div class="s-num">58</div><div class="s-lbl">WILAYAS</div></div>
+      </div>
+      <div class="threat-meter" style="margin-top:8px">
+        <div class="threat-level"><span class="t-lbl">NIVEAU MENACE</span><span class="t-val" id="threatLbl">MODÉRÉ</span></div>
+        <div class="t-bar"><div class="t-fill" id="threatBar" style="width:45%"></div></div>
+        <div class="threat-level"><span class="t-lbl">COUVERTURE</span><span class="t-val" style="color:var(--gl)">98.7%</span></div>
+        <div class="t-bar"><div class="t-fill" style="width:98.7%;background:linear-gradient(90deg,var(--g),var(--gl))"></div></div>
+      </div>
+    </div>
+    <div class="r-title" style="padding:8px">🚨 ALERTES ACTIVES</div>
+    <div class="alerts-scroll" id="alertsList"></div>
+    <!-- Quick links -->
+    <div style="padding:8px;border-top:1px solid var(--bord2);display:flex;flex-direction:column;gap:4px;flex-shrink:0">
+      <a href="chat.html" class="btn-add" style="text-align:center;text-decoration:none;display:block">💬 CHAT CHIFFRÉ</a>
+      <a href="reports.html" class="btn-add" style="background:linear-gradient(135deg,#1a3a6a,#0d2040);text-align:center;text-decoration:none;display:block">📄 RAPPORTS PDF</a>
+    </div>
+  </div>
+</div>
+
+<button class="panel-toggle" onclick="togglePanel()" id="panelToggleBtn">☰</button>
+
+<script>
+// ══ CLOCK ══
+function updateClock(){
+  const n=new Date();
+  const utc=n.toUTCString().slice(17,25);
+  document.getElementById('clock').textContent=utc+' UTC';
+  document.getElementById('pUtc').textContent=utc;
+}
+setInterval(updateClock,1000); updateClock();
+
+// ══ MOBILE TOGGLE ══
+let panelOpen=false;
+function togglePanel(){
+  panelOpen=!panelOpen;
+  document.getElementById('leftPanel').classList.toggle('open',panelOpen);
+  document.getElementById('panelToggleBtn').textContent=panelOpen?'✕':'☰';
+}
+
+// ══ VIEW SWITCHER ══
+function setView(v,btn){
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+}
+
+// ══ MAP INIT ══
+const map=L.map('map',{center:[28.5,2.5],zoom:5,zoomControl:true,attributionControl:false});
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,className:'dark-tiles'}).addTo(map);
+
+const styleEl=document.createElement('style');
+styleEl.textContent=`@keyframes pulse-m{0%,100%{box-shadow:0 0 6px currentColor}50%{box-shadow:0 0 18px currentColor;transform:scale(1.1)}}`;
+document.head.appendChild(styleEl);
+
+function createIcon(color,size=14){
+  return L.divIcon({className:'',
+    html:`<div style="width:${size}px;height:${size}px;background:${color};border-radius:50%;border:2px solid rgba(255,255,255,0.3);box-shadow:0 0 ${size}px ${color};animation:pulse-m 2s infinite"></div>`,
+    iconSize:[size,size],iconAnchor:[size/2,size/2]});
+}
+
+L.rectangle([[18.5,-8.7],[37.1,12.0]],{color:'rgba(0,98,51,0.4)',weight:1,fill:false,dashArray:'4,6'}).addTo(map);
+
+const WILAYAS_GEO=[
+  {n:'Adrar',lat:27.87,lon:-0.29},{n:'Chlef',lat:36.16,lon:1.33},{n:'Laghouat',lat:33.8,lon:2.87},
+  {n:'Oum El Bouaghi',lat:35.87,lon:7.11},{n:'Batna',lat:35.55,lon:6.17},{n:'Béjaïa',lat:36.75,lon:5.08},
+  {n:'Biskra',lat:34.85,lon:5.73},{n:'Béchar',lat:31.62,lon:-2.22},{n:'Blida',lat:36.47,lon:2.83},
+  {n:'Bouira',lat:36.37,lon:3.9},{n:'Tamanrasset',lat:22.79,lon:5.52},{n:'Tébessa',lat:35.4,lon:8.12},
+  {n:'Tlemcen',lat:34.88,lon:-1.31},{n:'Tiaret',lat:35.37,lon:1.32},{n:'Tizi Ouzou',lat:36.72,lon:4.05},
+  {n:'Alger',lat:36.74,lon:3.06},{n:'Djelfa',lat:34.67,lon:3.26},{n:'Jijel',lat:36.82,lon:5.77},
+  {n:'Sétif',lat:36.19,lon:5.41},{n:'Saïda',lat:34.83,lon:0.15},{n:'Skikda',lat:36.88,lon:6.91},
+  {n:'Sidi Bel Abbès',lat:35.19,lon:-0.63},{n:'Annaba',lat:36.9,lon:7.76},{n:'Guelma',lat:36.46,lon:7.43},
+  {n:'Constantine',lat:36.36,lon:6.61},{n:'Médéa',lat:36.27,lon:2.75},{n:'Mostaganem',lat:35.93,lon:0.09},
+  {n:"M'Sila",lat:35.7,lon:4.54},{n:'Mascara',lat:35.4,lon:0.14},{n:'Ouargla',lat:31.95,lon:5.33},
+  {n:'Oran',lat:35.69,lon:-0.63},{n:'El Bayadh',lat:33.68,lon:1.0},{n:'Illizi',lat:26.5,lon:8.47},
+  {n:'Bordj Bou Arréridj',lat:36.07,lon:4.76},{n:'Boumerdès',lat:36.76,lon:3.48},{n:'El Tarf',lat:36.77,lon:8.31},
+  {n:'Tindouf',lat:27.67,lon:-8.14},{n:'Tissemsilt',lat:35.6,lon:1.81},{n:'El Oued',lat:33.36,lon:6.86},
+  {n:'Khenchela',lat:35.43,lon:7.14},{n:'Souk Ahras',lat:36.28,lon:7.95},{n:'Tipaza',lat:36.59,lon:2.45},
+  {n:'Mila',lat:36.45,lon:6.26},{n:'Aïn Defla',lat:36.26,lon:1.97},{n:'Naâma',lat:33.27,lon:-0.31},
+  {n:'Aïn Témouchent',lat:35.3,lon:-1.14},{n:'Ghardaïa',lat:32.49,lon:3.67},{n:'Relizane',lat:35.73,lon:0.56},
+  {n:"El M'Ghair",lat:33.95,lon:5.92},{n:'El Menia',lat:30.58,lon:2.88},{n:'Ouled Djellal',lat:34.42,lon:5.07},
+  {n:'Bordj Baji Mokhtar',lat:22.97,lon:3.95},{n:'Béni Abbès',lat:30.13,lon:-2.16},
+  {n:'Timimoun',lat:29.26,lon:0.24},{n:'Touggourt',lat:33.1,lon:6.06},{n:'Djanet',lat:24.55,lon:9.48},
+  {n:'In Salah',lat:27.2,lon:2.47},{n:"In Guezzam",lat:19.57,lon:5.77}
+];
+
+// Populate wilaya filter
+const wf=document.getElementById('wilayaFilter');
+WILAYAS_GEO.forEach(w=>{const o=document.createElement('option');o.value=w.n;o.textContent=w.n;wf.appendChild(o);});
+
+// Wilaya circles (heatmap-style)
+const wilayaLayers={};
+WILAYAS_GEO.forEach(w=>{
+  const mk=L.marker([w.lat,w.lon],{icon:createIcon('rgba(0,168,85,0.7)',7)})
+    .addTo(map)
+    .bindPopup(`<strong style="color:#00a855;font-family:'Orbitron',monospace">${w.n.toUpperCase()}</strong><br>WILAYA — SURVEILLANCE ACTIVE<br><span style="font-size:10px;color:#00e5cc">${w.lat.toFixed(4)}°N, ${w.lon.toFixed(4)}°E</span>`);
+  wilayaLayers[w.n]=mk;
+});
+
+const BORDERS=[
+  {name:'Poste Frontière MAROC',lat:34.87,lon:-1.7},{name:'Poste Frontière TUNISIE',lat:36.5,lon:8.3},
+  {name:'Poste Frontière LIBYE',lat:24.1,lon:9.8},{name:'Poste Frontière MALI',lat:19.0,lon:1.5},
+  {name:'Poste Frontière NIGER',lat:19.57,lon:5.77},{name:'Poste Frontière MAURITANIE',lat:20.8,lon:-5.2},
+];
+BORDERS.forEach(b=>{
+  L.marker([b.lat,b.lon],{icon:L.divIcon({className:'',
+    html:`<div style="font-size:14px;filter:drop-shadow(0 0 4px rgba(255,149,0,.6))">🏔️</div>`,
+    iconSize:[20,20],iconAnchor:[10,10]})}).addTo(map)
+    .bindPopup(`<strong style="color:#ff9500">${b.name}</strong><br>Poste de surveillance actif`);
+});
+
+map.on('mousemove',e=>{
+  document.getElementById('mapCoords').textContent=`LAT: ${e.latlng.lat.toFixed(4)}° | LON: ${e.latlng.lng.toFixed(4)}°`;
+});
+
+// ══ GEOLOCATION ══
+let myMarker=null,myCircle=null,userLat=36.74,userLon=3.06;
+function findNearestWilaya(lat,lon){
+  let best=null,bestD=Infinity;
+  WILAYAS_GEO.forEach(w=>{const d=Math.hypot(lat-w.lat,lon-w.lon);if(d<bestD){bestD=d;best=w}});
+  return best;
+}
+function updateGeoUI(la,lo,acc,alt){
+  userLat=la;userLon=lo;
+  document.getElementById('pLat').textContent=la.toFixed(5)+'°';
+  document.getElementById('pLon').textContent=lo.toFixed(5)+'°';
+  document.getElementById('pAcc').textContent=Math.round(acc)+' m';
+  document.getElementById('pAlt').textContent=alt?Math.round(alt)+' m':'N/D';
+  const w=findNearestWilaya(la,lo);
+  document.getElementById('pWilaya').textContent=w?w.n:'--';
+  document.getElementById('geoSt').textContent='GPS ✓';
+  document.getElementById('geoSt').style.color='#00ff88';
+  if(myMarker)map.removeLayer(myMarker);if(myCircle)map.removeLayer(myCircle);
+  myMarker=L.marker([la,lo],{icon:L.divIcon({className:'',
+    html:`<div style="width:14px;height:14px;background:#1a9fff;border-radius:50%;border:2px solid white;box-shadow:0 0 12px #1a9fff;animation:pulse-m 1.5s infinite"></div>`,
+    iconSize:[14,14],iconAnchor:[7,7]})}).addTo(map)
+    .bindPopup(`<strong style="color:#1a9fff">MA POSITION</strong><br>${la.toFixed(5)}°N<br>Wilaya: ${w?w.n:'--'}`);
+  myCircle=L.circle([la,lo],{radius:acc,color:'#1a9fff',fillColor:'#1a9fff',fillOpacity:0.05,weight:1}).addTo(map);
+}
+if(navigator.geolocation){
+  navigator.geolocation.watchPosition(pos=>{updateGeoUI(pos.coords.latitude,pos.coords.longitude,pos.coords.accuracy,pos.coords.altitude);},
+  ()=>{fetch('https://ipapi.co/json/').then(r=>r.json()).then(d=>{if(d.latitude)updateGeoUI(d.latitude,d.longitude,5000,null);}).catch(()=>{});},
+  {enableHighAccuracy:true,maximumAge:5000,timeout:15000});
+}
+
+// ══ ASSETS ══
+const ASSETS=[
+  {ico:'🛰️',name:'Alsat-2B',type:'SATELLITE',st:'ACTIF',lat:0,lon:0},
+  {ico:'📡',name:'Radar 36D6 Alger',type:'RADAR AIR',st:'ACTIF',lat:36.74,lon:3.06},
+  {ico:'📡',name:'Radar Côtier Oran',type:'RADAR NAVAL',st:'ACTIF',lat:35.69,lon:-0.63},
+  {ico:'🚁',name:'Drone Mohajer-6 #1',type:'UAV FRONTIÈRE',st:'MISSION',lat:22.5,lon:3.5},
+  {ico:'🚁',name:'Drone TB2 #2',type:'UAV SURVEILLANCE',st:'MISSION',lat:29.0,lon:6.0},
+  {ico:'🚢',name:'Frégate Mourad Rais',type:'MARINE',st:'ACTIF',lat:36.85,lon:2.8},
+  {ico:'✈️',name:'C-295 MPA Alger',type:'PATROUILLE',st:'MISSION',lat:36.9,lon:4.2},
+  {ico:'🌡️',name:'Capteur IR Tamanrasset',type:'THERMAL BORDER',st:'ACTIF',lat:22.79,lon:5.52},
+  {ico:'🌡️',name:'Capteur IR Tindouf',type:'THERMAL BORDER',st:'ACTIF',lat:27.67,lon:-8.14},
+  {ico:'🛰️',name:'Alsat-1B',type:'SATELLITE',st:'ACTIF',lat:0,lon:0},
+  {ico:'📻',name:'SIGINT Nord',type:'ÉCOUTE',st:'ACTIF',lat:36.5,lon:2.0},
+  {ico:'💻',name:'ANCSSI CYBER',type:'CYBERSÉCURITÉ',st:'ACTIF',lat:36.74,lon:3.1},
+  {ico:'🔬',name:'CRAAG Sismique',type:'CAPTEUR SOL',st:'ACTIF',lat:36.72,lon:3.02},
+  {ico:'🚢',name:'Frégate Col. Lotfi',type:'MARINE',st:'ACTIF',lat:35.9,lon:0.1},
+];
+const assetsList=document.getElementById('assetsList');
+ASSETS.forEach(a=>{
+  const d=document.createElement('div');d.className='asset-row';
+  d.innerHTML=`<span class="a-ico">${a.ico}</span><div class="a-info"><div class="a-name">${a.name}</div><div class="a-type">${a.type}</div></div><span class="a-st ${a.st==='ACTIF'?'st-actif':a.st==='MISSION'?'st-mission':'st-hs'}">${a.st}</span>`;
+  if(a.lat!==0)d.onclick=()=>map.flyTo([a.lat,a.lon],9);
+  assetsList.appendChild(d);
+  if(a.lat!==0)L.marker([a.lat,a.lon],{icon:createIcon(a.st==='ACTIF'?'var(--cyan)':a.st==='MISSION'?'var(--orange)':'var(--r)',10)}).addTo(map)
+    .bindPopup(`<strong style="color:#00e5cc;font-family:'Orbitron',monospace">${a.name}</strong><br>TYPE: ${a.type}<br>STATUT: ${a.st}`);
+});
+document.getElementById('assetCount').textContent=ASSETS.length;
+
+// ══ DETECTIONS ENGINE ══
+const DET_TYPES=[
+  {ico:'💣',type:'ACTIVITÉ SUSPECTE',priority:1,sources:['SIGINT','HUMINT','DRONE']},
+  {ico:'💊',type:'NARCOTRAFIC DÉTECTÉ',priority:2,sources:['CAPTEUR IR','DRONE','RADAR']},
+  {ico:'🔫',type:'TRAFIC D\'ARMES',priority:1,sources:['HUMINT','SIGINT']},
+  {ico:'👤',type:'MIGRATION IRRÉGULIÈRE',priority:3,sources:['CAPTEUR THERMIQUE','SATELLITE']},
+  {ico:'🚢',type:'EMBARCATION SUSPECTE',priority:2,sources:['RADAR NAVAL','PATROUILLE']},
+  {ico:'💰',type:'TRANSACTION SUSPECTE',priority:3,sources:['SIGINT','CYBER']},
+  {ico:'💻',type:'CYBERATTAQUE DÉTECTÉE',priority:1,sources:['ANCSSI','SIGINT']},
+  {ico:'📦',type:'CONVOI CLANDESTIN',priority:2,sources:['DRONE','SATELLITE']},
+  {ico:'🔥',type:'INCENDIE DÉTECTÉ',priority:2,sources:['SATELLITE','THERMIQUE']},
+];
+
+let detCount=0,alertCount=3;
+const detFeed=document.getElementById('detFeed');
+const alertsList=document.getElementById('alertsList');
+let allDetections=[];
+let activeFilter='all';
+let activeWilaya='';
+let activeThreat='';
+
+['Trafic suspect détecté — Tamanrasset','Activité réseau anormale — Alger Nord','Embarcation non identifiée — Méditerranée'].forEach((msg,i)=>{
+  const a=document.createElement('div');
+  a.className='alert-item '+(i===0?'crit':i===1?'warn':'info');
+  a.textContent=msg;
+  const t=document.createElement('div');t.className='al-time';t.textContent=new Date().toUTCString().slice(17,25)+' UTC';
+  a.appendChild(t);alertsList.appendChild(a);
+});
+
+// ══ REAL MODE — WebSocket Connection ══
+const REAL_MODE = true;
+const WS_URL = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
+const API_URL = location.origin;
+
+let wsRealConn = null;
+let wsReconnectTimer = null;
+let wsConnected = false;
+
+function connectWebSocket() {
+  try {
+    wsRealConn = new WebSocket(WS_URL);
+    wsRealConn.onopen = () => {
+      wsConnected = true;
+      clearTimeout(wsReconnectTimer);
+      document.getElementById('wsBadge').className = 'ws-badge ws-on';
+      document.getElementById('wsBadge').textContent = '⚡ WS LIVE';
+      // Auth with stored token
+      const tok = localStorage.getItem('sentinel_token');
+      if (tok) wsRealConn.send(JSON.stringify({ type: 'AUTH', token: tok }));
+    };
+    wsRealConn.onmessage = (evt) => {
+      try {
+        const msg = JSON.parse(evt.data);
+        if (msg.type === 'INIT') {
+          // Load initial detections from server
+          (msg.data.detections || []).forEach(d => addDetection(
+            {ico: d.ico, type: d.type, priority: d.priority, sources: [d.source]},
+            d.lat, d.lon, d.manual
+          ));
+        } else if (msg.type === 'DETECTION') {
+          const d = msg.data;
+          addDetection(
+            {ico: d.ico, type: d.type, priority: d.priority, sources: [d.source]},
+            d.lat, d.lon, d.manual
+          );
+        } else if (msg.type === 'ALERT') {
+          const al = document.createElement('div');
+          al.className = 'alert-item crit';
+          al.textContent = msg.data.message || msg.data.type;
+          const t = document.createElement('div'); t.className = 'al-time';
+          t.textContent = new Date(msg.data.createdAt).toUTCString().slice(17,25) + ' UTC';
+          al.appendChild(t); alertsList.insertBefore(al, alertsList.firstChild);
+        }
+      } catch(e) { console.warn('[WS] Message parse error', e); }
+    };
+    wsRealConn.onclose = () => {
+      wsConnected = false;
+      document.getElementById('wsBadge').className = 'ws-badge ws-off';
+      document.getElementById('wsBadge').textContent = '🔴 RECONNEXION...';
+      // Auto-reconnect after 5s, fallback to simulation
+      wsReconnectTimer = setTimeout(() => {
+        connectWebSocket();
+      }, 5000);
+    };
+    wsRealConn.onerror = () => {
+      wsConnected = false;
+      wsRealConn.close();
+      // Fallback: start local simulation if backend unavailable
+      startFallbackSimulation();
+    };
+  } catch(e) {
+    startFallbackSimulation();
+  }
+}
+
+let fallbackStarted = false;
+function startFallbackSimulation() {
+  if (fallbackStarted) return;
+  fallbackStarted = true;
+  document.getElementById('wsBadge').className = 'ws-badge ws-on';
+  document.getElementById('wsBadge').textContent = '📡 MODE LOCAL';
+  const zones=[{lat:[35.5,37.0],lon:[-2.0,9.0]},{lat:[30.0,35.5],lon:[-2.0,9.5]},{lat:[18.5,30.0],lon:[-8.5,12.0]}];
+  function simLoop() {
+    const det=DET_TYPES[Math.floor(Math.random()*DET_TYPES.length)];
+    const z=zones[Math.floor(Math.random()*zones.length)];
+    const lat=z.lat[0]+Math.random()*(z.lat[1]-z.lat[0]);
+    const lon=z.lon[0]+Math.random()*(z.lon[1]-z.lon[0]);
+    addDetection({...det,conf:Math.floor(Math.random()*30+65)},lat,lon);
+    setTimeout(simLoop, 8000+Math.random()*6000);
+  }
+  setTimeout(simLoop, 2000);
+}
+
+// Start real connection
+connectWebSocket();
+
+// ══ RENDER.COM KEEP-ALIVE (prevents free tier sleep) ══
+setInterval(() => {
+  fetch('/api/health').catch(()=>{});
+}, 60000); // ping every 60s
+
+
+function addDetection(det,lat,lon,manual=false){
+  detCount++;
+  document.getElementById('detCount').textContent=detCount;
+  document.getElementById('rDet').textContent=detCount+47;
+  document.getElementById('m-det').textContent=detCount+47;
+  const now=det.ts||new Date().toUTCString().slice(17,25);
+  const conf=det.conf||Math.floor(Math.random()*30+65);
+  const src=det.sources[Math.floor(Math.random()*det.sources.length)];
+  const nearW=findNearestWilaya(lat,lon);
+
+  const entry={det,lat,lon,src,conf,now,wilaya:nearW?nearW.n:'',manual};
+  allDetections.unshift(entry);
+  if(allDetections.length>100)allDetections.pop();
+
+  renderFeed();
+
+  // Map marker
+  const col=det.priority===1?'#ff1744':det.priority===2?'#ff9500':'#00a855';
+  const mk=L.marker([lat,lon],{icon:createIcon(col,det.priority===1?16:13)}).addTo(map);
+  mk.bindPopup(`<strong style="color:${col};font-family:'Orbitron',monospace">${det.type}</strong><br>Confiance: ${conf}%<br>Source: ${src}${manual?' | MANUEL':''}<br><span style="color:#00e5cc">${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E</span><br>Wilaya: ${nearW?nearW.n:'--'}<br><span style="font-size:9px;color:rgba(255,255,255,.3)">${now} UTC</span>`);
+  setTimeout(()=>{try{map.removeLayer(mk)}catch(e){}},det.priority===1?120000:60000);
+
+  if(det.priority===1){
+    document.getElementById('alertTicker').textContent=`P1 — ${det.type} | ${src} | ${lat.toFixed(2)}°N ${lon.toFixed(2)}°E | ${now} UTC`;
+    document.getElementById('alertBar').classList.remove('hidden');
+    alertCount++;
+    document.getElementById('rAlert').textContent=alertCount;
+    document.getElementById('m-alert').textContent=alertCount;
+    const al=document.createElement('div');al.className='alert-item crit';
+    al.textContent=det.type+' — '+(nearW?nearW.n:lat.toFixed(3)+'°N');
+    const t=document.createElement('div');t.className='al-time';t.textContent=now+' UTC';
+    al.appendChild(t);alertsList.insertBefore(al,alertsList.firstChild);
+    // Sound notification simulation
+    try{const ctx=new AudioContext();const o=ctx.createOscillator();const g=ctx.createGain();
+      o.connect(g);g.connect(ctx.destination);o.frequency.value=880;g.gain.value=0.05;
+      o.start();setTimeout(()=>o.stop(),100);}catch(e){}
+  }
+  const thr=Math.min(100,alertCount*8);
+  document.getElementById('threatBar').style.width=thr+'%';
+  document.getElementById('threatLbl').textContent=thr<30?'FAIBLE':thr<60?'MODÉRÉ':thr<80?'ÉLEVÉ':'CRITIQUE';
+}
+
+function renderFeed(){
+  let filtered=allDetections.filter(e=>{
+    if(activeFilter==='p1'&&e.det.priority!==1)return false;
+    if(activeFilter==='p2'&&e.det.priority!==2)return false;
+    if(activeFilter==='p3'&&e.det.priority!==3)return false;
+    if(activeWilaya&&e.wilaya!==activeWilaya)return false;
+    if(activeThreat&&e.det.ico!==activeThreat)return false;
+    return true;
+  });
+  document.getElementById('filterCount').textContent=filtered.length+' RÉSULTATS';
+  detFeed.innerHTML='';
+  filtered.slice(0,40).forEach(e=>{
+    const d=document.createElement('div');d.className=`det-item p${e.det.priority}`;
+    d.innerHTML=`<div class="det-hdr"><span class="det-ico">${e.det.ico}</span><span class="det-type">${e.det.type}</span><span class="det-conf">${e.conf}%</span></div>
+    <div class="det-src">SRC: ${e.src}${e.manual?' | MANUEL':''} ${e.wilaya?'| '+e.wilaya:''}</div>
+    <div class="det-coords">LAT:${e.lat.toFixed(3)}° LON:${e.lon.toFixed(3)}°</div>
+    <div class="det-time">${e.now} UTC</div>`;
+    d.onclick=()=>map.flyTo([e.lat,e.lon],9);
+    detFeed.appendChild(d);
+  });
+}
+
+// ══ FILTERS ══
+function setFilter(f,btn){
+  activeFilter=f;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  renderFeed();
+}
+function filterByWilaya(v){activeWilaya=v;renderFeed();if(v){const w=WILAYAS_GEO.find(x=>x.n===v);if(w)map.flyTo([w.lat,w.lon],8);}}
+function filterByThreat(v){activeThreat=v;renderFeed();}
+
+// ══ MANUAL EVENT ══
+function addManualEvent(){
+  const type=document.getElementById('inpType').value;
+  const lat=parseFloat(document.getElementById('inpLat').value);
+  const lon=parseFloat(document.getElementById('inpLon').value);
+  const note=document.getElementById('inpNote').value;
+  if(isNaN(lat)||isNaN(lon)){alert('Coordonnées invalides');return}
+  if(lat<18||lat>38||lon<-9||lon>13){alert('Position hors du territoire');return}
+  const det={ico:type,type:'SIGNALEMENT MANUEL'+(note?' — '+note:''),priority:2,sources:['OPÉRATEUR']};
+  addDetection(det,lat,lon,true);
+  document.getElementById('inpLat').value='';document.getElementById('inpLon').value='';document.getElementById('inpNote').value='';
+  map.flyTo([lat,lon],10);
+}
+function useMyPos(){document.getElementById('inpLat').value=userLat.toFixed(5);document.getElementById('inpLon').value=userLon.toFixed(5);}
+
+map.on('click',e=>{
+  const {lat,lng}=e.latlng;
+  if(lat>=18.5&&lat<=37.1&&lng>=-8.7&&lng<=12.0){
+    document.getElementById('inpLat').value=lat.toFixed(5);
+    document.getElementById('inpLon').value=lng.toFixed(5);
+  }
+});
+
+// Initial detections (local fallback only)
+if (!wsConnected) {
+  setTimeout(()=>addDetection(DET_TYPES[0],36.36,6.61),2000);
+  setTimeout(()=>addDetection(DET_TYPES[4],36.9,3.0),4500);
+  setTimeout(()=>addDetection(DET_TYPES[2],22.79,5.52),7000);
+}
+renderFeed();
+</script>
+
+<div style="position:fixed;bottom:0;left:0;right:0;z-index:900;display:flex;justify-content:center;pointer-events:none">
+  <a href="https://kinsta.com/?kaid=HUFPGOMPMRPI" target="_blank" rel="noopener"
+     style="pointer-events:all;display:flex;align-items:center;gap:10px;background:rgba(2,5,3,0.95);
+            border:1px solid rgba(100,34,227,0.3);border-bottom:none;padding:5px 16px;text-decoration:none;
+            backdrop-filter:blur(10px)">
+    <div style="background:#6422E3;padding:3px 10px;border-radius:2px;font-family:'Orbitron',monospace;font-size:9px;font-weight:700;color:#fff;letter-spacing:2px">KINSTA</div>
+    <div style="font-size:9px;color:rgba(204,224,204,0.5)">Hébergement cloud N°1 — Propulsé par Google Cloud</div>
+    <div style="font-family:'Orbitron',monospace;font-size:8px;color:#6422E3">DÉCOUVRIR →</div>
+  </a>
+</div>
+
+</body>
+</html>
